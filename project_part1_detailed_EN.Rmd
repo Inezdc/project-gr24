@@ -1,0 +1,329 @@
+---
+title: "Project Part 1: Explore, Preprocess and Quality-Control"
+output: html_document
+date: "2026-11-20"
+---
+
+# Part 1: Explore, Preprocess and Quality-Control the Data
+
+## Step 1: Load the Dataset
+
+We load the raw RNA-seq count matrix and the accompanying sample metadata into R.
+
+```{r load-data}
+counts <- read.csv("C:/1e Master/LSABD/project-gr24/data/GSE80655_counts.csv")
+metadata <- read.csv("C:/1e Master/LSABD/project-gr24/data/GSE80655_metadata.csv")
+```
+
+---
+
+## Step 2: Describe the Dataset
+
+We inspect the dimensions (`rows x columns`) of both tables, check variable types, and verify whether the sample IDs in both files match and appear in the exact same order.
+
+* `counts` contains 57,905 genes (rows) and 282 columns (1 column for `gene_id` + 281 samples).
+* `metadata` contains 281 samples (rows) and 11+ features (such as `GSM`, `title`, `description`, `brain_region`, `diagnosis`, `age`, `sex`, `ethnicity`, `PMI`, `brain_pH`, `donor_id`, `complete_cov`, and `lib_size`).
+
+```{r describe-data}
+# Check dimensions of both tables
+dim(counts)
+dim(metadata)
+
+# Convert donor_id from integer to character (categorical variable)
+metadata$donor_id <- as.character(metadata$donor_id)
+
+# Inspect variable types and structure of metadata
+str(metadata)
+
+# Compare sample IDs, excluding the 'gene_id' column
+count_ids <- names(counts)[names(counts) != "gene_id"]
+metadata_ids <- metadata$description
+
+# Verify that both sample ID vectors are identical (including order)
+identical(count_ids, metadata_ids)
+
+# Count samples per diagnosis and brain region
+table(metadata$diagnosis, metadata$brain_region)
+
+# Count distinct donors vs. total samples (one donor can contribute multiple samples)
+length(unique(metadata$donor_id))
+length(metadata$donor_id)
+
+# Descriptive statistics for each metadata variable
+summary(metadata)
+```
+
+---
+
+## Step 3: Identify and Handle Missing Values or Outliers
+
+### 3.1 Missing Values
+
+We check all metadata columns for any representation of missing data (`NA`, `"0"`, empty strings, `"n/a"`/`"na"`, and `"unknown"`).
+
+```{r check-missing}
+m <- tolower(as.matrix(metadata))
+
+data.frame(
+  NA_count      = colSums(is.na(metadata)),
+  zero_count    = colSums(m == "0", na.rm = TRUE),
+  empty_count   = colSums(m == "", na.rm = TRUE),
+  na_text_count = colSums(m == "n/a" | m == "na", na.rm = TRUE),
+  unknown_count = colSums(m == "unknown", na.rm = TRUE)
+)
+
+# Inspect the samples that have missing values for 'brain_pH'
+metadata[is.na(metadata$brain_pH), ]
+```
+
+**Interpretation & Action:**
+All 3 missing values for `brain_pH` originate from the same donor (`donor_id` 4463). We remove these 3 samples from both `metadata` and `counts`, then verify that the sample counts and ordering still match (leaving 278 samples).
+
+```{r remove-missing}
+keep_ids <- metadata$description[!is.na(metadata$brain_pH)]
+
+metadata <- metadata[metadata$description %in% keep_ids, ]
+counts   <- counts[, c(intersect("gene_id", names(counts)), keep_ids)]
+
+# Safety checks on sample counts and column/row alignment
+identical(setdiff(names(counts), "gene_id"), metadata$description)
+length(names(counts[-1]))
+nrow(metadata)
+identical(colnames(counts[-1]), metadata$description)
+```
+
+### 3.2 Sample Quality Control & Outliers
+
+We construct a clean numeric count matrix (`count_matrix`) with gene IDs as row names and verify that all values are valid, finite, non-negative integers. Next, we compute two quality-control metrics per sample:
+1. `total_counts`: total sequencing depth (sum of all read counts per sample).
+2. `detected_genes`: number of genes with at least one read count (`> 0`).
+
+```{r qc-metrics}
+# Build clean count matrix with gene_id as row names
+count_matrix <- as.matrix(counts[, keep_ids])
+rownames(count_matrix) <- counts$gene_id
+
+# Verify there are no missing, negative, or non-integer counts
+stopifnot(
+  is.numeric(count_matrix),
+  all(is.finite(count_matrix)),
+  all(count_matrix >= 0),
+  all(count_matrix == floor(count_matrix))
+)
+
+# Create a copy of metadata for QC metrics
+qc <- metadata
+qc$total_counts <- colSums(count_matrix)
+qc$detected_genes <- colSums(count_matrix > 0)
+
+summary(qc$total_counts)
+summary(qc$detected_genes)
+
+# Display the 5 samples with the lowest total counts
+qc_lowest <- qc[order(qc$total_counts), ]
+qc_lowest[1:5, c("description", "brain_region", "diagnosis",
+                 "total_counts", "detected_genes")]
+```
+
+We visualize the distribution of `total_counts` across brain regions using boxplots overlaid with jittered points. Because points from the same brain region share the same x-axis category, horizontal jitter separates overlapping dots. Using a fixed random seed (`seed = 42`) in `position_jitter()` ensures the horizontal spread is reproducible across runs (vertical `height = 0` keeps y-values exact). We label the 2 lowest-count samples within each brain region (6 samples in total).
+
+```{r qc-plots}
+library(ggplot2)
+
+# Plot 1: Basic boxplot with unseeded horizontal jitter
+ggplot(qc, aes(x = brain_region, y = total_counts / 1e6)) +
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(aes(colour = diagnosis),
+              width = 0.15, height = 0, alpha = 0.7) +
+  labs(
+    x = "Brain region",
+    y = "Total gene counts per sample (millions)",
+    colour = "Diagnosis"
+  ) +
+  theme_classic()
+
+# Rank samples from lowest to highest total counts within each brain region
+qc$rank_in_region <- ave(qc$total_counts, qc$brain_region,
+                         FUN = function(x) rank(x, ties.method = "first"))
+
+# Label the two lowest samples in each region
+qc$plot_label <- ifelse(qc$rank_in_region <= 2, qc$description, "")
+
+# Plot 2: Reproducible plot (seed = 42) labeling the 6 lowest-count samples
+jitter_position <- position_jitter(width = 0.15, height = 0, seed = 42)
+
+ggplot(qc, aes(x = brain_region, y = total_counts / 1e6)) +
+  geom_boxplot(outlier.shape = NA) +
+  geom_point(aes(colour = diagnosis), position = jitter_position) +
+  geom_text(aes(label = plot_label), position = jitter_position,
+            vjust = -0.7, size = 3) +
+  labs(x = "Brain region",
+       y = "Total gene counts per sample (millions)",
+       colour = "Diagnosis") +
+  theme_classic()
+
+# Inspect the 6 labeled samples and compare detected genes to each region's median
+qc[qc$rank_in_region <= 2,
+   c("description", "brain_region", "total_counts", "detected_genes")]
+
+tapply(qc$detected_genes, qc$brain_region, median)
+```
+
+**Conclusion on Outliers:**
+Five of the six lowest-count samples are low on both `total_counts` and `detected_genes`, but none is an extreme outlier. No samples are removed at this stage (`SL5881`, `SL5882`, `SL5883`, `SL5886`, `SL5887`, `SL6346`), as lower sequencing depth is accounted for by TMM normalization. We note these sample IDs to inspect their behavior in the PCA plot.
+
+---
+
+## Step 4: Filter Low-Expressed Genes
+
+Genes with little or no expression contribute mostly noise. We filter on **Counts Per Million (CPM)** to account for differences in library size across samples.
+* **Filtering rule:** Retain genes with at least **1 CPM in at least 20 samples**.
+* **Why 20?** The standard guideline (including in `edgeR`) is to set the minimum sample threshold roughly equal to the size of the smallest subgroup of interest (278 samples across 12 region-by-diagnosis groups gives ~23 samples per group; similarly, within ACC alone there are ~20 samples per diagnosis). This retains genes expressed in only a single subgroup while removing uninformative background noise.
+
+```{r filter-genes}
+# Calculate CPM per sample
+sample_totals <- colSums(count_matrix)
+stopifnot(all(sample_totals > 0))
+
+cpm_matrix <- sweep(count_matrix, 2, sample_totals, "/") * 1e6
+
+# Keep genes with >= 1 CPM in at least 20 samples
+keep_gene <- rowSums(cpm_matrix >= 1) >= 20
+filtered_counts <- count_matrix[keep_gene, , drop = FALSE]
+
+# Summarize the effect of filtering
+c(
+  genes_before   = nrow(count_matrix),
+  genes_all_zero = sum(rowSums(count_matrix) == 0),
+  genes_removed  = sum(!keep_gene),
+  genes_after    = nrow(filtered_counts),
+  samples_after  = ncol(filtered_counts)
+)
+```
+
+**Result:** Out of 57,905 initial genes, **18,794 genes** pass the filter and are retained for downstream analysis.
+
+---
+
+## Step 5: TMM Normalisation
+
+We apply **TMM normalization** (*Trimmed Mean of M-values*) using `edgeR` on the filtered raw counts (`filtered_counts`) to correct for compositional differences between RNA libraries. We then compute normalized `log2-CPM` values for visualization and exploratory analysis.
+
+```{r tmm-normalisation}
+library(edgeR)
+library(limma)
+
+# Create DGEList object and calculate TMM normalization factors
+dge <- DGEList(counts = filtered_counts)
+dge <- normLibSizes(dge, method = "TMM")
+
+# Compute normalized log2-CPM values
+log_cpm <- cpm(dge, log = TRUE, prior.count = 2)
+
+# Check normalization factors and matrix dimensions
+summary(dge$samples$norm.factors)
+dim(log_cpm)
+```
+
+**Interpretation of Normalization Factors:**
+The TMM factors range between ~0.59 and ~1.27 with a median around 1.01, which is completely normal. A factor `< 1` scales down a sample that has relatively high counts across most genes, whereas a factor `> 1` scales up a sample with relatively lower counts across most genes.
+
+---
+
+## Step 6: Principal Component Analysis (PCA)
+
+With 18,794 genes per sample, each sample resides in a high-dimensional space. **PCA** summarizes the major sources of variation into new orthogonal axes (*Principal Components*):
+* **PC1** captures the direction of greatest variation across all samples.
+* **PC2** captures the second-greatest direction of variation, orthogonal (perpendicular) to PC1.
+
+```{r pca-plot}
+# Verify that expression columns and metadata rows follow the exact same sample order
+stopifnot(identical(colnames(log_cpm), qc$description))
+
+# Transpose the matrix (t()) so samples are rows and genes are columns, then run PCA
+pca <- prcomp(t(log_cpm))
+
+# Calculate percentage of total variance explained by each component
+variance_pct <- 100 * pca$sdev^2 / sum(pca$sdev^2)
+
+# Attach PC1 and PC2 scores to metadata
+pca_data <- qc
+pca_data$PC1 <- pca$x[, "PC1"]
+pca_data$PC2 <- pca$x[, "PC2"]
+
+# Plot PC1 vs PC2
+ggplot(pca_data, aes(x = PC1, y = PC2)) +
+  geom_point(aes(colour = brain_region, shape = diagnosis),
+             size = 2.5, alpha = 0.8) +
+  geom_text(data = subset(pca_data, rank_in_region <= 2),
+            aes(label = description), vjust = -0.7, size = 3) +
+  labs(
+    x = sprintf("PC1 (%.1f%%)", variance_pct[1]),
+    y = sprintf("PC2 (%.1f%%)", variance_pct[2]),
+    colour = "Brain region",
+    shape = "Diagnosis"
+  ) +
+  theme_classic()
+```
+
+**Interpretation of the PCA Plot:**
+1. **PC1 (39.1%) — Brain Region:** The dominant source of variation is anatomical. The *nucleus accumbens* (`nAcc`, subcortical) separates completely on the right from the two cortical regions (`AnCg` and `DLPFC`) on the left, which overlap heavily. Because brain region dominates global expression, restricting our downstream PMI hypothesis testing to a single region (**ACC / AnCg**) prevents region effects from confounding the analysis.
+2. **PC2 (12.3%) — Within-Region Variation:** Within each regional cluster, samples form a smooth vertical gradient with several points extending far downward (to around -125). Such a gradient typically points to a technical or sample-quality factor (such as tissue pH, PMI, or sequencing depth) rather than discrete biology.
+3. **Diagnosis Does Not Cluster:** Different diagnoses are intermixed across the plot. This is expected in bulk brain tissue for psychiatric disorders, where disease-related expression differences are subtle compared to anatomical differences.
+4. **The 6 Lowest-Count Samples:** `SL5881` and `SL5882` (nAcc) sit squarely inside the nAcc cloud, while `SL6346`, `SL5886`, `SL5883`, and `SL5887` sit well within the cortical cloud. They do not cluster away as outliers and are therefore retained.
+
+---
+
+## Step 7: Investigate Drivers of PC2 (pH, PMI, Total Counts)
+
+The samples at the bottom of PC2 (PC2 scores around -100 to -125, predominantly `AnCg`) are *not* the 6 low-count samples labeled above. Here, we identify the 6 samples with the lowest PC2 scores and evaluate whether PC2 correlates with `brain_pH`, `PMI`, or `total_counts`.
+
+```{r investigate-pc2}
+# Identify the six samples with the lowest PC2 scores
+pc2_lowest <- pca_data[order(pca_data$PC2), ]
+pc2_lowest[1:6, c("description", "brain_region", "diagnosis",
+                  "PC2", "brain_pH", "PMI", "total_counts",
+                  "detected_genes")]
+
+# 1. Plot PC2 against brain pH within each brain region
+pca_ph <- subset(pca_data, !is.na(brain_pH))
+
+ggplot(pca_ph, aes(x = brain_pH, y = PC2, colour = diagnosis)) +
+  geom_point(size = 2, alpha = 0.75) +
+  facet_wrap(~ brain_region) +
+  labs(x = "Brain pH", y = "PC2 score", colour = "Diagnosis") +
+  theme_classic()
+
+# Prepare labels for the 6 samples with the lowest PC2 scores
+lowest_ids <- head(pc2_lowest$description, 6)
+pc2_labels <- pca_data[pca_data$description %in% lowest_ids, ]
+
+# 2. Plot PC2 against post-mortem interval (PMI)
+ggplot(pca_data, aes(x = PMI, y = PC2, colour = diagnosis)) +
+  geom_point(alpha = 0.75) +
+  geom_text(data = pc2_labels, aes(label = description),
+            hjust = 0.5, vjust = -0.7, size = 3, show.legend = FALSE) +
+  facet_wrap(~ brain_region) +
+  labs(x = "Post-mortem interval (hours)", y = "PC2 score",
+       colour = "Diagnosis") +
+  theme_classic()
+
+# 3. Plot PC2 against total gene counts per sample
+ggplot(pca_data, aes(x = total_counts / 1e6, y = PC2, colour = diagnosis)) +
+  geom_point(alpha = 0.75) +
+  geom_text(data = pc2_labels, aes(label = description),
+            hjust = 0.5, vjust = -0.7, size = 3, show.legend = FALSE) +
+  facet_wrap(~ brain_region) +
+  labs(x = "Total gene counts per sample (millions)", y = "PC2 score",
+       colour = "Diagnosis") +
+  theme_classic()
+
+# Check diagnosis distribution among low-PC2 samples and median pH per diagnosis
+table(pca_data$diagnosis, pca_data$PC2 < -40)
+tapply(pca_data$brain_pH, pca_data$diagnosis, median, na.rm = TRUE)
+```
+
+**Conclusion on PC2 Drivers & Covariates:**
+* **Brain pH:** Nearly all samples at the bottom of PC2 have a low `brain_pH` (a well-established marker of agonal state and RNA degradation). Thus, PC2 largely reflects **tissue/RNA quality** rather than primary biology.
+* **PMI & Sequencing Depth:** Neither PMI nor total counts explains the low PC2 scores—the 6 lowest-PC2 samples (`SL7696`, `SL6414`, `SL7624` in AnCg; `SL7701`, `SL7704` in DLPFC; `SL7857` in nAcc) fall right in the middle of the distribution for both PMI (15–30 hours) and total counts (30–45 million). Moreover, TMM and CPM already account for library size differences.
+* **Confounding:** Because low-PC2 / low-pH samples appear enriched in certain psychiatric groups (such as bipolar disorder and schizophrenia), tissue quality is partially confounded with diagnosis. Including `brain_pH` as a **covariate** in downstream statistical models is therefore well justified.
