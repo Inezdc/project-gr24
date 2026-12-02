@@ -9,8 +9,8 @@ STEP 1: load the dataset
 
 # Load the data
 ```{r}
-counts <- read.csv("C:/Users/4inez/OneDrive - UGent/1e Master/LARGE/Project/GSE80655_counts.csv")
-metadata <- read.csv("C:/Users/4inez/OneDrive - UGent/1e Master/LARGE/Project/GSE80655_metadata.csv")
+counts <- read.csv("C:/1e Master/LSABD/project-gr24/data/GSE80655_counts.csv")
+metadata <- read.csv("C:/1e Master/LSABD/project-gr24/data/GSE80655_metadata.csv")
 ```
 
 STEP 2: describe the dataset
@@ -140,6 +140,7 @@ rownames(count_matrix) <- counts$gene_id
 ## stopifnot() stops the script with an error if any condition is not true. If everything is fine, nothing happens and you see no output.
 ## Check the count matrix itself (the metadata was already cleaned above)
 ## vorige was metadata, hier is ook count erbij
+
 ```{r}
 stopifnot(
   is.numeric(count_matrix), #everything is a number (no text)
@@ -200,7 +201,14 @@ ggplot(qc, aes(x = brain_region, y = total_counts / 1e6)) +
 ```
 
 
-## 2 plots niet helemaal gelijk ) bekijk eens. (seed ??)
+## 2 plots niet helemaal gelijk - bekijk eens. => De bolletjes liggen anders omdat de horizontale verschuiving (de jitter) in beide plots door een ander willekeurig getal wordt bepaald.
+##betekenis van seed? 
+Plot 1: geom_jitter(width = 0.15, height = 0) heeft geen vaste seed. R kiest bij elke run nieuwe willekeurige getallen, dus elk punt krijgt een andere zijwaartse verschuiving.
+Plot 2: position_jitter(..., seed = 42) legt de willekeurige getallen vast. Elk punt krijgt altijd dezelfde verschuiving, maar die is niet dezelfde als in plot 1.
+Wat jitter doet: veel samples van dezelfde regio hebben bijna dezelfde x-waarde (bijvoorbeeld allemaal "AnCg"). Jitter verschuift elk punt een klein willekeurig stukje opzij, zodat de punten elkaar niet bedekken.
+Plot 1: geom_jitter(width = 0.15, height = 0) heeft geen seed. Het geeft bij elke run een andere willekeurige verschuiving. Je kunt het plot dus twee keer draaien en krijgt telkens iets andere horizontale posities.
+Plot 2: position_jitter(width = 0.15, height = 0, seed = 42) heeft wel een seed. Daarmee krijg je elke keer exact dezelfde verschuiving, dus het plot is reproduceerbaar.
+height = 0 betekent dat er verticaal niets verschuift. De y-waarden (total counts) zijn dus in beide plots exact juist. Alleen de horizontale spreiding binnen een regio verschilt.
 
 ```{r}
 # Rank samples from lowest to highest total counts within each brain region
@@ -225,6 +233,8 @@ ggplot(qc, aes(x = brain_region, y = total_counts / 1e6)) +
        colour = "Diagnosis") +
   theme_classic()
 ```
+
+
 
   
 #For the six labelled samples, you can see their ID, region, total number of counts and number of detected genes.
@@ -322,7 +332,11 @@ dim(log_cpm) # shows the number of retained genes × 281 samples.
 
 
 #PCA
-##ik snap dit nog niet goed
+De stopifnot controleert dat de kolommen van de matrix in dezelfde volgorde staan als de rijen van qc. Dat is nodig om de metadata juist te koppelen.
+t() draait de matrix om, zodat elk sample een rij is. prcomp verwacht dat.
+sdev^2 is de variantie per component. Gedeeld door de som maal 100 geeft dat het percentage dat elke component verklaart.
+prcomp centreert de data standaard, maar schaalt niet.
+
 ```{r}
 library(ggplot2)
 
@@ -361,7 +375,7 @@ ggplot(pca_data, aes(x = PC1, y = PC2)) +
 **2. PC2 (12,3%): variatie binnen de regio's**
 - Binnen elk cluster loopt de wolk als een boog of gradiënt omhoog en omlaag, en een aantal samples ligt ver naar onderen (tot ongeveer -125).
 - Zo'n vloeiende gradiënt wijst vaak op een **technische of kwaliteitsfactor** (RNA-kwaliteit, pH, PMI, sequencing depth) en niet op biologie. Dit moeten je volgende plots (PC2 vs pH, PMI en total counts) bevestigen. Op deze plot alleen kun je het niet zeggen.
-
+----- Wat zegt PC1 en wat zegt PC2? PC1 is hersenregio, PC2 is waarschijnlijk RNA-kwaliteit (pH).
 **3. Diagnose (vorm) clustert niet**
 - Cirkels, driehoeken, vierkanten en plusjes liggen door elkaar. Diagnose verklaart dus weinig van de grootste variatie. Dat is normaal bij psychiatrische aandoeningen, waar effecten klein zijn.
 
@@ -376,7 +390,7 @@ De uitschieters onderaan (PC2 van ongeveer -100 tot -125, vooral rode AnCg-punte
 **Relevant voor jullie hypothese**
 Omdat regio zo sterk domineert, is het correct om voor de PMI-analyse alleen **ACC (AnCg)** te gebruiken. Met alle regio's samen zou het regio-effect je resultaat vertekenen.
 
-
+##PC1 is de bril waardoor je in één oogopslag het allerbelangrijkste verschil ziet tussen jouw metingen!
 
 ##Now take a look at why some samples have low values on PC2. The six labels on your PCA plot marked the samples with the lowest total counts. We will now select the points at the very bottom of the PCA plot based on their PC2 score, so that you can identify which samples they are and see if their metadata stands out.
 
@@ -403,7 +417,9 @@ ggplot(pca_ph, aes(x = brain_pH, y = PC2, colour = diagnosis)) +
   theme_classic()
 ```
 ##De samples onderaan PC2 hebben bijna allemaal een lage pH. Dat past bij wat ik eerder zei: PC2 is grotendeels een technische/kwaliteitsfactor, geen biologie. Lage brain pH is een bekende marker voor slechte weefsel- en RNA-kwaliteit (agonale toestand voor het overlijden, RNA-degradatie). Daardoor verschilt de expressie van die samples systematisch.
-
+De samples onderaan PC2 hebben bijna allemaal een lage pH.
+Lage pH is een bekende marker voor slechte weefsel- en RNA-kwaliteit.
+Conclusie: PC2 is grotendeels een kwaliteitsfactor en geen biologie.
 
 ## Je kunt dezelfde figuur maken voor PMI of totale counts door x = brain_pH te vervangen door x = PMI of x = total_counts / 1e6 en het aslabel aan te passen. Gebruik die plots om te beoordelen of de stalen onderaan de PCA ook op andere kwaliteitsmaten afwijken.
 
@@ -434,5 +450,28 @@ ggplot(pca_data, aes(x = total_counts / 1e6, y = PC2, colour = diagnosis)) +
        colour = "Diagnosis") +
   theme_classic()
 ```
+elk bolletje = een sample
+drie panelen (de hersenregios)
+Y-as: PC2
+X-as: 
+  fig1: PMI in uren
+  fig2: total counts per sample in miljoenen
+De gelabelde samples: de 6 samples met de laagste PC2-score. In AnCg zijn dat SL7696, SL6414 en SL7624, in DLPFC SL7701 en SL7704, en in nAcc SL7857.
 
-  
+Figuur 1: PC2 tegen PMI
+Geen duidelijk verband. De punten vormen een wolk zonder helling. Samples met een korte PMI (rond 10 uur) en samples met een lange PMI (35 tot 45 uur) hebben beide zowel hoge als lage PC2-scores.
+De laagste samples liggen niet bij de hoogste PMI. De 6 gelabelde samples hebben een PMI van ongeveer 15 tot 30 uur, dus middenin het bereik.
+Conclusie: PMI verklaart de lage PC2-scores niet.
+Figuur 2: PC2 tegen total counts
+De laagste PC2-samples hebben normale total counts. De 6 gelabelde samples liggen op ongeveer 30 tot 45 miljoen. Dat is gewoon middenin het bereik en zeker niet de laagste depth (die ligt rond 10 tot 20 miljoen).
+In AnCg en DLPFC zie je geen verband. De staart met lage PC2-waarden zit tussen ongeveer 30 en 55 miljoen.
+In nAcc lijkt er een lichte stijging te zijn: de samples met hoge total counts hebben vaak ook een hoge PC2. Dat is alleen een visuele indruk. Bereken cor(total_counts, PC2) per regio voordat je er iets over zegt.
+Conclusie: sequencing depth verklaart de lage PC2-scores niet. Dat is logisch, want TMM en CPM hebben de depth al gecorrigeerd.
+Wat dit samen betekent
+
+Je sluit twee verklaringen uit: PMI en sequencing depth. Samen met het pH-plot uit je vorige stap blijft dan RNA-kwaliteit over. Volgens je notities hebben de samples onderaan PC2 bijna allemaal een lage pH, en lage pH wijst op slechtere weefsel- en RNA-kwaliteit. PC2 is dus waarschijnlijk geen biologie maar een kwaliteitsfactor. Die conclusie rust op alle drie de plots samen, dus controleer het pH-plot zelf nog.
+
+"Ik heb gecontroleerd of de samples met een lage PC2-score opvallen op PMI of op total counts. Dat is niet zo: ze liggen middenin het bereik. Een lage depth is dus geen verklaring, en TMM corrigeert daar al voor. Samen met de lage pH in het vorige plot wijst dit op RNA-kwaliteit als oorzaak van PC2. Daarom houd ik pH in de gaten als covariaat en analyseer ik de PMI-hypothese binnen één regio."
+
+
+
