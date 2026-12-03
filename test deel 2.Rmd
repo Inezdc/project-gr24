@@ -440,6 +440,49 @@ knitr::kable(
 
 The sensitivity analysis excluded sample `r influential_sample`.
 
+##additional analysis: brain pH
+
+Brain pH was not part of the primary model. We checked whether PMI and
+pH are correlated and whether adding pH changes the PMI estimate.
+
+```{r part2-ph-check}
+# 1. Are PMI and brain pH correlated?
+ph_cor <- suppressWarnings(
+  cor.test(ancg_qc$PMI, ancg_qc$brain_pH, method = "spearman")
+)
+
+# 2. Refit the model with brain pH added
+pmi_model_ph <- update(pmi_model, . ~ . + brain_pH)
+
+ph_results <- rbind(
+  "Primary analysis" = pmi_summary(pmi_model),
+  "Additional analysis (+ brain pH)" = pmi_summary(pmi_model_ph)
+)
+
+knitr::kable(
+  ph_results,
+  digits = 2,
+  caption = paste(
+    "Estimated difference in detected genes per additional 10 hours",
+    "of PMI, with HC3 95% confidence intervals."
+  )
+)
+```
+
+PMI and brain pH were only weakly correlated (Spearman rho =
+`r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`).
+
+```{r part2-ph-check}
+# 1. Are PMI and brain pH correlated?
+cor.test(ancg_qc$PMI, ancg_qc$brain_pH, method = "spearman")
+
+# 2. Refit the model with brain pH added and summarise the PMI effect
+pmi_model_ph <- update(pmi_model, . ~ . + brain_pH)
+pmi_summary(pmi_model_ph)
+```
+
+
+
 ## Visualisation
 
 The line shows the estimated mean number of detected genes across the
