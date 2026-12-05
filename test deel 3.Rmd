@@ -623,15 +623,22 @@ covariates. Empirical Bayes (`eBayes`) borrows information across genes to
 stabilise each gene's variance estimate, which helps with small groups.
 
 ```{r part3-model}
+# Correct for differences in sequencing depth between samples (TMM)
 dge_p3 <- DGEList(counts = p3_filtered)
 dge_p3 <- normLibSizes(dge_p3, method = "TMM")
 
+# Model per gene: diagnosis + covariates (diagnosisSchizophrenia = our contrast)
 design_p3 <- model.matrix(~ diagnosis + age + PMI + brain_pH + sex,
                           data = p3_meta)
 colnames(design_p3)
 
-v_p3   <- voom(dge_p3, design_p3, plot = TRUE)   # mean-variance trend
+# log2-CPM + weights (noisy low counts count less)
+v_p3 <- voom(dge_p3, design_p3, plot = TRUE)
+
+# Fit the same linear model for every gene
 fit_p3 <- lmFit(v_p3, design_p3)
+
+# Stabilise per-gene variances using information from all genes
 fit_p3 <- eBayes(fit_p3)
 ```
 
@@ -639,11 +646,16 @@ fit_p3 <- eBayes(fit_p3)
 
 We test about 16,000 genes. At p < 0.05, roughly 5% of truly unchanged
 genes would still look "significant" by chance (about 800 false
-positives). We therefore control the false discovery rate (FDR) with the
-Benjamini–Hochberg method and call genes significant at FDR < 0.05. For
-comparison, we also report the stricter Bonferroni correction, which controls
-the family-wise error rate (FWER: the probability of at least one false
-positive).
+positives), so we need a multiple-testing correction.
+
+Our main method is **Benjamini–Hochberg (BH)**, which controls the false
+discovery rate (FDR): the expected proportion of false positives among
+the significant genes. This is the standard choice for exploratory,
+genome-wide analyses. Genes are called significant at FDR < 0.05.
+The **Bonferroni** correction, which controls the family-wise error rate
+(FWER: the probability of at least one false positive), is much stricter
+and is reported for comparison only.
+
 
 ```{r part3-results}
 res_p3 <- topTable(fit_p3, coef = "diagnosisSchizophrenia",
@@ -735,9 +747,10 @@ ggplot(res_p3, aes(x = logFC, y = -log10(P.Value))) +
   theme_classic()
 ```
 
-
 **Check against the paper: EGR1.** Ramaker et al. reported an almost
-two-fold lower EGR1 expression in SZ (log2FC ≈ −1).
+two-fold lower EGR1 expression in SZ (log2FC ≈ −1). The boxplot shows
+unadjusted values, whereas the log2 fold change from the model is
+adjusted for age, PMI, brain pH and sex; the two can therefore differ.
 
 ```{r part3-egr1}
 res_p3[egr1_id, c("logFC", "P.Value", "adj.P.Val")]
