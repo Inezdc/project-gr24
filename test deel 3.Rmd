@@ -11,8 +11,8 @@ date: "2026-11-20"
 We load the raw RNA-seq count matrix and the accompanying sample metadata into R.
 
 ```{r load-data}
-counts <- read.csv("/Users/zoeduffeleer/Documents/largescale/data/GSE80655_counts.csv")
-metadata <- read.csv("/Users/zoeduffeleer/Documents/largescale/data/GSE80655_metadata.csv")
+counts <- read.csv("../../Group_project/GSE80655_counts.csv", check.names = FALSE)
+metadata <- read.csv("../../Group_project/GSE80655_metadata.csv")
 ```
 
 ---
@@ -399,6 +399,16 @@ plot(pmi_model, which = 2)
 plot(pmi_model, which = 3)
 plot(pmi_model, which = 4)
 ```
+**Interpretation**
+All four diagnostic plots of the PMI model look acceptable, the only noticeable issue is a mild right skew caused by a few samples.
+
+1. Residual vs fitted: the red line stays close to zero over the whole range, so there is no curvature and a linear model is reasonable. A few samples have large positive residuals.
+
+2. Normal QQ-plot: most points follow the diagonal but the upper tail lies above it. The residuals are therefore slightly right-skewed. With 95 samples and robust standard errors this has little effect on the confidence interval.
+
+3. Scale-location: the red line is almost flat, so the spread of the residuals is about the same for low and high fitted values. HC3 standard errors cover small deviations anyway.
+
+4. Cook's distance: all values are below 0.12, far below the usual warning level of 1. One sample stands out. This is why we run the sensitivity analysis without it.
 
 ```{r part2-sensitivity}
 influential_row <- which.max(cooks.distance(pmi_model))
@@ -440,7 +450,10 @@ knitr::kable(
 
 The sensitivity analysis excluded sample `r influential_sample`.
 
-##additional analysis: brain pH
+**Interpretation**
+Excluding the most influential sample (SL6414) changes the size of the PMI estimate, but not the conclusion. In both analyses the estimate is small, the interval is wide and includes 0 and the sign is positive, which is the opposite of our hypothesis (fewer at longer PMI). The result does not depend on one sample. Neither analysis gives evidence that PMI changes the number of detected genes.
+
+## Additional analysis: brain pH
 
 Brain pH was not part of the primary model. We checked whether PMI and
 pH are correlated and whether adding pH changes the PMI estimate.
@@ -467,12 +480,7 @@ knitr::kable(
     "of PMI, with HC3 95% confidence intervals."
   )
 )
-```
 
-PMI and brain pH were only weakly correlated (Spearman rho =
-`r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`).
-
-```{r part2-ph-check}
 # 1. Are PMI and brain pH correlated?
 cor.test(ancg_qc$PMI, ancg_qc$brain_pH, method = "spearman")
 
@@ -481,7 +489,8 @@ pmi_model_ph <- update(pmi_model, . ~ . + brain_pH)
 pmi_summary(pmi_model_ph)
 ```
 
-
+PMI and brain pH were only weakly correlated (Spearman rho =
+`r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
 
 ## Visualisation
 
@@ -526,6 +535,8 @@ ggplot2::ggplot(pmi_grid, ggplot2::aes(x = PMI_10h * 10, y = fit)) +
   ) +
   ggplot2::theme_classic()
 ```
+**Interpretation**
+The plot shows no clear effect of PMI on the number of detected genes.The line goes up slightly, while the hypothesis predicted a decrease, so the trend is in the opposite direction. The blue band is wide: a flat horizontal line fits entirely within the band, so a PMI effect of 0 cannot be excluded. The band is widest at the end of the PMI range, where there are fewer control samples. Note that the band is the uncertainty of the mean, not the spread of individual samples. The plot shows controls only, at the median total counts, so it illustrates the model but it is not a plot of raw data.
 
 ## Results and conclusion
 
@@ -535,11 +546,10 @@ associated with an estimated change of
 `r round(pmi_results["Primary analysis", "Estimate"], 1)` detected genes
 (HC3 95% CI
 `r round(pmi_results["Primary analysis", "Lower_95"], 1)` to
-`r round(pmi_results["Primary analysis", "Upper_95"], 1)`).
+`r round(pmi_results["Primary analysis", "Upper_95"], 1)`).This is not significant (the interval includes 0), so there is no evidence that a longer PMI reduces the number of detected genes in the AnCg, the estimate is even slightly positive and small (about 0.6% of the mean). The sensitivity analysis without SL6414 and the model with brain pH added lead to the same conclusion.
 After excluding the most influential sample, the estimate was
 `r round(pmi_results["Sensitivity analysis", "Estimate"], 1)`
-detected genes per additional 10 hours of PMI.
-
+detected genes per additional 10 hours of PMI. The confidence interval is wide, so a small effect cannot be excluded.
 
 
 # Part 3 — Multiple testing: schizophrenia vs control in the AnCg
@@ -634,6 +644,8 @@ v_p3   <- voom(dge_p3, design_p3, plot = TRUE)   # mean-variance trend
 fit_p3 <- lmFit(v_p3, design_p3)
 fit_p3 <- eBayes(fit_p3)
 ```
+**Interpretation**
+The voom mean-variance trend decreases with expression level: lowly expressed genes have a relatively higher variance. Voom converts this trend into precision weights, so that observations with low counts count less in the linear model. the smooth curve without sharp increase at low counts indicates that the expression filter removed uninformative genes and that the model is appropriate.
 
 ## Step 4: Multiple testing correction
 
@@ -666,6 +678,8 @@ p3_summary
 head(res_p3[, c("logFC", "AveExpr", "t", "P.Value", "adj.P.Val")], 10)
 
 ```
+**Interpretation**
+Before correction, 3877 of 15972 genes had p < 0.05, almost five times the 799 expected by chance, which indicates real signal. After Benjamin-Hochberg correction no gene reached FDR < 0.05 and no gene passed the Bonferroni threshold. The differences between schizophrenia and controls are therefore too small to detect individual genes with 23-24 samples per group. At the exploratory treshold of FDR < 0.10, 613 genes were selected.
 
 ## Step 5: Visualisation
 
@@ -683,6 +697,8 @@ ggplot(res_p3, aes(x = P.Value)) +
        y = "Number of genes") +
   theme_classic()
 ```
+**Interpretation**
+The distribution is strongly skewed towards small p-values: the first bin contains about 2560 genes, more than six times the 400 expected under the null hypothesis. For p > 0.5 the histogram is flat at about half of the dashed line, which suggests that roughly half of the genes are unaffected and that the other genes show a small difference between schizophrenia and controls. There is thus real signal, but spread over many genes with small effects.
 
 The dashed line shows the expected count per bin if no gene were
 differentially expressed.
@@ -734,7 +750,8 @@ ggplot(res_p3, aes(x = logFC, y = -log10(P.Value))) +
        colour = NULL) +
   theme_classic()
 ```
-
+**Interpretation**
+Each point is a gene. No gene reached FDR < 0.5 (no red points). The effect sizes are modest: the most significant genes have a fold change between 1.4 and 1.7 and the genes with the largest fold changes have weak evidence. this agrees with the p-value histogram: many genes shift a little, but no single gene stands out after correction for multiple testing.
 
 **Check against the paper: EGR1.** Ramaker et al. reported an almost
 two-fold lower EGR1 expression in SZ (log2FC ≈ −1).
@@ -753,6 +770,8 @@ ggplot(egr1_df, aes(x = diagnosis, y = log_cpm)) +
   labs(x = NULL, y = "EGR1 expression (log2-CPM)") +
   theme_classic()
 ```
+**Interpretation**
+Our EGR1 result agrees with Ramarker et al. in direction and size, but not in significance after correction.
 
 ## Results
 
