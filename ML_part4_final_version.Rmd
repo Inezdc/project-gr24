@@ -1150,6 +1150,35 @@ p_cc <- ggplot(both, aes(x = importance, y = -log10(P.Value))) +
        caption = sprintf("Spearman rho = %.2f", rho_imp))
 save_plot(p_cc, "taskB_SZ_vs_Control_AnCg", "fig11_rf_importance_vs_part3", width = 6.5, height = 4.5)
 ```
+Making a panel for in the report:
+
+```{r ml-combined-fig, fig.width = 6.3, fig.height = 2.6, out.width = "100%", fig.cap = "Figure 1: (A) Test AUC per model over 40 random donor splits. (B) Random-forest permutation importance (main split) against the Part 3 evidence for differential expression; the ten most important genes are labelled.}
+library(patchwork)
+
+short <- c("Majority class (baseline)" = "Baseline", "Ridge LR (all genes)" = "Ridge LR",
+           "LASSO LR (sparse)" = "LASSO LR", "PCA(20) + ridge LR" = "PCA + ridge LR",
+           "Random forest (top-variance genes)" = "Random forest",
+           "Covariates only (age, sex, pH, PMI)" = "Covariates only",
+           "Ridge LR + covariates" = "Ridge LR + cov.")
+lev <- c("Baseline", "Ridge LR", "LASSO LR", "PCA + ridge LR", "Random forest",
+         "RF, covariate-adjusted", "Covariates only", "Ridge LR + cov.")
+
+dfA <- rbind(
+  data.frame(model = unname(short[rep_B$model]), auc = rep_B$auc),
+  data.frame(model = "RF, covariate-adjusted",   auc = ph_auc$RF_covariate_adjusted))
+dfA$model <- factor(dfA$model, levels = rev(lev))
+
+pA <- ggplot(dfA, aes(x = auc, y = model, fill = model == "RF, covariate-adjusted")) +
+  geom_vline(xintercept = 0.5, linetype = "dashed", colour = "grey50") +
+  geom_boxplot(outlier.shape = NA, width = 0.6, colour = "steelblue4") +
+  geom_jitter(height = 0.12, alpha = 0.6, size = 0.7, colour = "steelblue4") +
+  scale_fill_manual(values = c("FALSE" = "#c6dbef", "TRUE" = "#6baed6"), guide = "none") +
+  labs(x = "Test AUC (40 random donor splits)", y = NULL)
+
+fig_ml <- (pA | p_cc) + plot_annotation(tag_levels = "A") &
+  theme(text = element_text(size = 8), axis.text = element_text(size = 7))
+save_plot(fig_ml, "taskB_SZ_vs_Control_AnCg", "fig_ML_combined", width = 6.3, height = 2.6)
+```
 
 **Interpretation.** Of the 50 most important genes of the forest, `r fmt(100 * share_top50, 0)`% have a raw p-value below 0.05 in Part 3 (among the genes that pass the Part 3 filter), against `r fmt(100 * share_all, 0)`% of all tested genes (Fisher's exact test: p = `r format(signif(fisher_p, 2), scientific = TRUE)`). The forest therefore prefers genes that are also nominally different in Part 3; among its ten most important genes, CRHBP, SST and EGR2 have Part 3 ranks `r cross$rank[cross$symbol == "CRHBP"]`, `r cross$rank[cross$symbol == "SST"]` and `r cross$rank[cross$symbol == "EGR2"]` (out of `r nrow(p3_SZ)`). Over the `r nrow(both)` forest genes that pass the Part 3 filter the relation between importance and p-value is weak (rho = `r fmt(rho_imp)`; figure 11), because `r sum(both$importance == 0)` of them have an importance of exactly zero (shuffling them does not change the forest's predictions). The LASSO coefficient has the same sign as the Part 3 log fold change for `r n_same_sign` of the `r nrow(lasso_sign)` LASSO genes that pass the Part 3 filter. None of the genes that the classifiers use reaches FDR < 0.05 in Part 3 (lowest FDR `r fmt(min(cross$adj.P.Val, na.rm = TRUE), 3)`). Two different methods thus point to a small set of the same genes, but the effects are small. As Part 3 is calculated on all 47 donors, including the test donors, this comparison is a description and not extra evidence.
 
