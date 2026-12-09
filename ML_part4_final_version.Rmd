@@ -1197,3 +1197,21 @@ sessionInfo()
 ```
 
 **Reference.** Ramaker RC, Bowling KM, Lasseigne BN, et al. Post-mortem molecular profiling of three psychiatric disorders. Genome Medicine 9, 72 (2017). https://doi.org/10.1186/s13073-017-0458-5
+
+Reference of packages:
+
+```{r}
+pkgs <- c("edgeR", "limma", "glmnet", "ranger", "sandwich",
+          "ggplot2", "patchwork", "org.Hs.eg.db", "AnnotationDbi")
+
+# R itself
+cat("R", as.character(getRversion()), "\n")
+print(citation(), style = "text")
+
+# each package: version + reference
+for (p in pkgs) {
+  cat("\n=====", p, as.character(packageVersion(p)), "=====\n")
+  print(citation(p), style = "text")
+}
+```
+
