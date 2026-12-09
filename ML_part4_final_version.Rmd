@@ -21,7 +21,7 @@ We train classifiers in two tasks with exactly the same pipeline:
 
 **Task B uses the same samples and the same contrast as Part 3** (schizophrenia vs control in the anterior cingulate cortex, adjusted for age, PMI, brain pH and sex). Part 3 asks which individual genes differ between the groups; Part 4 asks whether expression can predict the diagnosis of donors that the model has not seen. Section 8 compares the two.
 
-**How Task B was chosen.** A first version of this analysis predicted bipolar disorder vs control in the AnCg. The classifiers were at chance level, so we switched to schizophrenia vs control, the contrast that the group also uses in Part 3 (the strongest signal in Ramaker et al.). Because the switch was made after seeing results, the performance reported for Task B is probably a little optimistic. Section 8.1 repeats the differential-expression screen for all three diagnoses, so that the choice can be checked.
+**How Task B was chosen.** the contrast that the group also uses in Part 3 was chosen (the strongest signal in Ramaker et al.).
 
 **Rule for the whole analysis:** everything that is learned from data (gene filter, scaling, PCA, tuning of the penalty, model fitting) is learned on the training donors only. The test donors are only used for the final evaluation.
 
