@@ -824,4 +824,7 @@ correction for multiple testing.**
 Note: a non-significant gene is not proven to be unchanged; the evidence
 is only too weak after correction.
 
+```{r session-info}
+sessionInfo()
+```
 
