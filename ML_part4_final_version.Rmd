@@ -1017,10 +1017,14 @@ long <- reshape(ph_auc[, c("seed", "RF_raw", "RF_covariate_adjusted", "Covariate
                 times = c("RF_raw", "RF_covariate_adjusted", "Covariates_only"), idvar = "seed")
 long$model <- factor(long$model, levels = c("RF_raw", "RF_covariate_adjusted", "Covariates_only"),
                      labels = c("RF, raw genes", "RF, covariate-adjusted genes", "Covariates only"))
-p_auc <- ggplot(long, aes(x = auc, y = model)) +
+blue_fill <- c("RF, raw genes"                = "#9ecae1",
+               "RF, covariate-adjusted genes" = "#6baed6",
+               "Covariates only"              = "#c6dbef")
+p_auc <- ggplot(long, aes(x = auc, y = model, fill = model)) +
   geom_vline(xintercept = 0.5, linetype = "dashed", colour = "grey50") +
-  geom_boxplot(outlier.shape = NA, width = 0.5) +
-  geom_jitter(height = 0.12, alpha = 0.5, size = 1.2) +
+  geom_boxplot(outlier.shape = NA, width = 0.5, colour = "steelblue4", alpha = 0.9) +
+  geom_jitter(height = 0.12, alpha = 0.6, size = 1.2, colour = "steelblue4") +
+  scale_fill_manual(values = blue_fill, guide = "none") +
   labs(x = paste0("Test AUC (", cfg$n_repeats_B, " random donor splits)"), y = NULL)
 save_plot(p_auc, "taskB_SZ_vs_Control_AnCg", "fig10_ph_check_auc", width = 6.5, height = 3.5)
 ```
