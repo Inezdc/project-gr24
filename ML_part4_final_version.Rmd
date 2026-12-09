@@ -1133,9 +1133,17 @@ rho_imp <- cor(both$importance, -log10(both$P.Value), method = "spearman")
 
 ```{r part3-fig, fig.width = 6.5, fig.height = 4.5, fig.cap = "Figure 11: random-forest importance (Task B) against the evidence for differential expression in Part 3, for the 2,000 genes of the forest. Labelled: the ten most important genes. Many genes have an importance of exactly zero."}
 both$label <- ifelse(rank(-both$importance, ties.method = "first") <= 10, both$symbol, "")
+both$top10 <- both$label != ""
+
 p_cc <- ggplot(both, aes(x = importance, y = -log10(P.Value))) +
-  geom_point(alpha = 0.3, size = 0.8) +
-  geom_text(data = both[both$label != "", ], aes(label = label), size = 3, vjust = -0.6) +
+  # optional: line at raw p = 0.05 (supports the "66% vs 24%" sentence in the text)
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed", colour = "grey60") +
+  # all other genes: light blue
+  geom_point(data = both[!both$top10, ], colour = "#9ecae1", alpha = 0.7, size = 0.9) +
+  # ten most important genes: darker blue, larger, labelled
+  geom_point(data = both[both$top10, ], colour = "steelblue4", size = 2) +
+  geom_text(data = both[both$top10, ], aes(label = label),
+            colour = "steelblue4", size = 3, vjust = -0.7, check_overlap = TRUE) +
   scale_x_continuous(expand = expansion(mult = c(0.05, 0.12))) +
   labs(x = "Random-forest permutation importance (training donors)",
        y = "-log10 raw p-value in the Part 3 analysis (47 donors)",
