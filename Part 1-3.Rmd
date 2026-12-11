@@ -812,7 +812,7 @@ correction for multiple testing.**
 - **But the effect per gene is small.** No gene reached FDR < 0.05. With
   about 23 samples per group and ~16,000 tests, individual small effects
   cannot be detected reliably.
-- **Exploratory threshold.** At FDR < 0.10, 615 genes were identified; of
+- **Exploratory threshold.** At FDR < 0.10, 613 genes were identified; of
   these, at most ~62 (10%) are expected to be false positives.
 - **The direction agrees with the original study.** Most top genes were
   lower in SZ, including EGR1 (the main gene in Ramaker et al.), KLHL14
