@@ -713,6 +713,11 @@ with FDR < 0.10 (exploratory). We label the top 5 genes and highlight
 EGR1, the main gene reported by Ramaker et al.
 
 ```{r part3-volcano}
+# Install ggrepel only if it is not installed yet
+if (!requireNamespace("ggrepel", quietly = TRUE)) {
+  install.packages("ggrepel")
+}
+
 res_p3$gene_id <- rownames(res_p3)
 
 # Colour genes by FDR category (0.05 = pre-specified threshold, 0.10 = exploratory)
@@ -738,12 +743,15 @@ egr1_row$label <- "EGR1"
 
 ggplot(res_p3, aes(x = logFC, y = -log10(P.Value))) +
   geom_point(aes(colour = fdr_group), alpha = 0.5, size = 1) +
-  geom_text(data = top10, aes(label = label),
-            vjust = -0.6, size = 2.8, check_overlap = TRUE) +
+  ggrepel::geom_text_repel(data = top10, aes(label = label),
+                           size = 2.8, min.segment.length = 0,
+                           segment.colour = "grey40", segment.size = 0.3,
+                           max.overlaps = Inf, seed = 42) +
   geom_point(data = egr1_row, colour = "black", size = 2.5, shape = 21,
              fill = "gold") +
-  geom_text(data = egr1_row, aes(label = label),
-            vjust = -0.9, fontface = "bold", size = 3.2) +
+  ggrepel::geom_text_repel(data = egr1_row, aes(label = label),
+                           fontface = "bold", size = 3.2,
+                           min.segment.length = 0, nudge_y = 0.4, seed = 42) +
   scale_colour_manual(values = c("FDR < 0.05"  = "firebrick",
                                  "FDR < 0.10"  = "steelblue",
                                  "FDR >= 0.10" = "grey65"),
