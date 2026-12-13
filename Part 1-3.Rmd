@@ -709,7 +709,7 @@ differentially expressed.
 **Volcano plot.** Each point is one gene: the x-axis shows the effect size
 (log2 fold change, SZ vs CTL), the y-axis shows the evidence
 (−log10 raw p-value). No gene reached FDR < 0.05, so we also colour genes
-with FDR < 0.10 (exploratory). We label the top 5 genes and highlight
+with FDR < 0.10 (exploratory). We label the top 10 genes and highlight
 EGR1, the main gene reported by Ramaker et al.
 
 ```{r part3-volcano}
@@ -820,7 +820,7 @@ correction for multiple testing.**
 - **But the effect per gene is small.** No gene reached FDR < 0.05. With
   about 23 samples per group and ~16,000 tests, individual small effects
   cannot be detected reliably.
-- **Exploratory threshold.** At FDR < 0.10, 613 genes were identified; of
+- **Exploratory threshold.** At FDR < 0.10, 615 genes were identified; of
   these, at most ~61 (10%) are expected to be false positives.
 - **The direction agrees with the original study.** Most top genes were
   lower in SZ, including EGR1 (the main gene in Ramaker et al.), KLHL14
