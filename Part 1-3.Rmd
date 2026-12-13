@@ -539,7 +539,7 @@ ggplot2::ggplot(pmi_grid, ggplot2::aes(x = PMI_10h * 10, y = fit)) +
   ggplot2::theme_classic()
 ```
 **Interpretation**
-The plot shows no clear effect of PMI on the number of detected genes.The line goes up slightly, while the hypothesis predicted a decrease, so the trend is in the opposite direction. The blue band is wide: a flat horizontal line fits entirely within the band, so a PMI effect of 0 cannot be excluded. The band is widest at the end of the PMI range, where there are fewer control samples. Note that the band is the uncertainty of the mean, not the spread of individual samples. The plot shows controls only, at the median total counts, so it illustrates the model but it is not a plot of raw data.
+The plot shows no clear effect of PMI on the number of detected genes. The line goes up slightly, while the hypothesis predicted a decrease, so the trend is in the opposite direction. The blue band is wide: a flat horizontal line fits entirely within the band, so a PMI effect of 0 cannot be excluded. The band is widest at the end of the PMI range, where there are fewer control samples. Note that the band is the uncertainty of the mean, not the spread of individual samples. The plot shows controls only, at the median total counts, so it illustrates the model but it is not a plot of raw data.
 
 ## Results and conclusion
 
@@ -549,7 +549,7 @@ associated with an estimated change of
 `r round(pmi_results["Primary analysis", "Estimate"], 1)` detected genes
 (HC3 95% CI
 `r round(pmi_results["Primary analysis", "Lower_95"], 1)` to
-`r round(pmi_results["Primary analysis", "Upper_95"], 1)`).This is not significant (the interval includes 0), so there is no evidence that a longer PMI reduces the number of detected genes in the AnCg, the estimate is even slightly positive and small (about 0.6% of the mean). The sensitivity analysis without SL6414 and the model with brain pH added lead to the same conclusion.
+`r round(pmi_results["Primary analysis", "Upper_95"], 1)`). This is not significant (the interval includes 0), so there is no evidence that a longer PMI reduces the number of detected genes in the AnCg, the estimate is even slightly positive and small (about 0.6% of the mean). The sensitivity analysis without SL6414 and the model with brain pH added lead to the same conclusion.
 After excluding the most influential sample, the estimate was
 `r round(pmi_results["Sensitivity analysis", "Estimate"], 1)`
 detected genes per additional 10 hours of PMI. The confidence interval is wide, so a small effect cannot be excluded.
@@ -682,7 +682,7 @@ head(res_p3[, c("logFC", "AveExpr", "t", "P.Value", "adj.P.Val")], 10)
 
 ```
 **Interpretation**
-Before correction, 3877 of 15972 genes had p < 0.05, almost five times the 799 expected by chance, which indicates real signal. After Benjamin-Hochberg correction no gene reached FDR < 0.05 and no gene passed the Bonferroni threshold. The differences between schizophrenia and controls are therefore too small to detect individual genes with 23-24 samples per group. At the exploratory treshold of FDR < 0.10, 613 genes were selected.
+Before correction, 3877 of 15972 genes had p < 0.05, almost five times the 799 expected by chance, which indicates real signal. After Benjamini-Hochberg correction no gene reached FDR < 0.05 and no gene passed the Bonferroni threshold. The differences between schizophrenia and controls are therefore too small to detect individual genes with 23-24 samples per group. At the exploratory threshold of FDR < 0.10, 615 genes were selected.
 
 ## Step 5: Visualisation
 
@@ -709,7 +709,7 @@ differentially expressed.
 **Volcano plot.** Each point is one gene: the x-axis shows the effect size
 (log2 fold change, SZ vs CTL), the y-axis shows the evidence
 (−log10 raw p-value). No gene reached FDR < 0.05, so we also colour genes
-with FDR < 0.10 (exploratory). We label the top 10 genes and highlight
+with FDR < 0.10 (exploratory). We label the top 5 genes and highlight
 EGR1, the main gene reported by Ramaker et al.
 
 ```{r part3-volcano}
@@ -754,7 +754,7 @@ ggplot(res_p3, aes(x = logFC, y = -log10(P.Value))) +
   theme_classic()
 ```
 **Interpretation**
-Each point is a gene. No gene reached FDR < 0.5 (no red points). The effect sizes are modest: the most significant genes have a fold change between 1.4 and 1.7 and the genes with the largest fold changes have weak evidence. this agrees with the p-value histogram: many genes shift a little, but no single gene stands out after correction for multiple testing.
+Each point is a gene. No gene reached FDR < 0.05 (no red points). The effect sizes are modest: the most significant genes have a fold change between 1.4 and 1.7 and the genes with the largest fold changes have weak evidence. this agrees with the p-value histogram: many genes shift a little, but no single gene stands out after correction for multiple testing.
 
 **Check against the paper: EGR1.** Ramaker et al. reported an almost
 two-fold lower EGR1 expression in SZ (log2FC ≈ −1).
@@ -774,7 +774,7 @@ ggplot(egr1_df, aes(x = diagnosis, y = log_cpm)) +
   theme_classic()
 ```
 **Interpretation**
-Our EGR1 result agrees with Ramarker et al. in direction and size, but not in significance after correction.
+Our EGR1 result agrees with Ramaker et al. in direction and size, but not in significance after correction.
 
 ## Results
 
