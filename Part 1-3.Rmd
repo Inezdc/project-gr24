@@ -407,11 +407,14 @@ pmi_summary <- function(fit) {
   robust_se <- sqrt(robust_vcov["PMI_10h", "PMI_10h"])
   margin <- qt(0.975, df.residual(fit)) * robust_se
 
+  p_value <- 2 * pt(-abs(estimate / robust_se), df = df.residual(fit))
+
   c(
     Samples = nobs(fit),
     Estimate = estimate,
     Lower_95 = estimate - margin,
-    Upper_95 = estimate + margin
+    Upper_95 = estimate + margin,
+    P_value = p_value
   )
 }
 
@@ -422,7 +425,7 @@ pmi_results <- rbind(
 
 knitr::kable(
   pmi_results,
-  digits = 2,
+  digits = 3,
   caption = paste(
     "Estimated difference in detected genes per additional 10 hours",
     "of PMI, with HC3 95% confidence intervals."
