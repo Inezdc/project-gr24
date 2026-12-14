@@ -470,15 +470,11 @@ pmi_model_ph <- update(pmi_model, . ~ . + brain_pH)
 pmi_summary(pmi_model_ph)
 ```
 
-PMI and brain pH were only weakly correlated (Spearman rho =
-`r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
+PMI and brain pH were only weakly correlated (Spearman rho = `r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
 
 ## Visualisation
 
-The line shows the estimated mean number of detected genes across the
-observed PMI range of the control group, with total counts held at the
-median of the analysis sample. The ribbon shows the pointwise HC3 95%
-confidence interval around the estimated mean.
+The line shows the estimated mean number of detected genes across the observed PMI range of the control group, with total counts held at the median of the analysis sample. The ribbon shows the pointwise HC3 95% confidence interval around the estimated mean.
 
 ```{r part2-pmi-plot}
 control_pmi <- ancg_qc$PMI[ancg_qc$diagnosis == "Control"]
@@ -525,7 +521,6 @@ The primary model included `r nobs(pmi_model)` samples. After adjustment for tot
 
 
 # Part 3 — Multiple testing: schizophrenia vs control in the AnCg
-
 ## Research question
 
 Which genes are differentially expressed between schizophrenia (SZ) and
