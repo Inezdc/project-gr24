@@ -14,8 +14,8 @@ date: "2026-11-20"
 We load the raw RNA-seq count matrix and the accompanying sample metadata into R.
 
 ```{r load-data}
-counts <- read.csv("../../Group_project/GSE80655_counts.csv", check.names = FALSE)
-metadata <- read.csv("../../Group_project/GSE80655_metadata.csv")
+counts <- read.csv(".../.../data/GSE80655_counts.csv", check.names = FALSE)
+metadata <- read.csv(".../.../data/GSE80655_metadata.csv")
 ```
 
 ---
@@ -436,7 +436,6 @@ The sensitivity analysis excluded sample `r influential_sample`.
 Excluding the most influential sample (SL6414) changes the size of the PMI estimate, but not the conclusion. In both analyses the estimate is small, the interval is wide and includes 0 and the sign is positive, which is the opposite of our hypothesis (fewer at longer PMI). The result does not depend on one sample. Neither analysis gives evidence that PMI changes the number of detected genes.
 
 ## Additional analysis: brain pH
-
 Brain pH was not part of the primary model. We checked whether PMI and pH are correlated and whether adding pH changes the PMI estimate.
 
 ```{r part2-ph-check}
@@ -473,7 +472,6 @@ pmi_summary(pmi_model_ph)
 PMI and brain pH were only weakly correlated (Spearman rho = `r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
 
 ## Visualisation
-
 The line shows the estimated mean number of detected genes across the observed PMI range of the control group, with total counts held at the median of the analysis sample. The ribbon shows the pointwise HC3 95% confidence interval around the estimated mean.
 
 ```{r part2-pmi-plot}
@@ -516,7 +514,6 @@ ggplot2::ggplot(pmi_grid, ggplot2::aes(x = PMI_10h * 10, y = fit)) +
 The plot shows no clear effect of PMI on the number of detected genes.The line goes up slightly, while the hypothesis predicted a decrease, so the trend is in the opposite direction. The blue band is wide: a flat horizontal line fits entirely within the band, so a PMI effect of 0 cannot be excluded. The band is widest at the end of the PMI range, where there are fewer control samples. Note that the band is the uncertainty of the mean, not the spread of individual samples. The plot shows controls only, at the median total counts, so it illustrates the model but it is not a plot of raw data.
 
 ## Results and conclusion
-
 The primary model included `r nobs(pmi_model)` samples. After adjustment for total counts and diagnosis, each additional 10 hours of PMI was associated with an estimated change of `r round(pmi_results["Primary analysis", "Estimate"], 1)` detected genes (HC3 95% CI `r round(pmi_results["Primary analysis", "Lower_95"], 1)` to `r round(pmi_results["Primary analysis", "Upper_95"], 1)`).This is not significant (the interval includes 0), so there is no evidence that a longer PMI reduces the number of detected genes in the AnCg, the estimate is even slightly positive and small (about 0.6% of the mean). The sensitivity analysis without SL6414 and the model with brain pH added lead to the same conclusion. After excluding the most influential sample, the estimate was `r round(pmi_results["Sensitivity analysis", "Estimate"], 1)` detected genes per additional 10 hours of PMI. The confidence interval is wide, so a small effect cannot be excluded.
 
 
