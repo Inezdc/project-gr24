@@ -332,31 +332,15 @@ tapply(pca_data$brain_pH, pca_data$diagnosis, median, na.rm = TRUE)
 * **Confounding:** Because low-PC2 / low-pH samples appear enriched in certain psychiatric groups (such as bipolar disorder and schizophrenia), tissue quality is partially confounded with diagnosis. Including `brain_pH` as a **covariate** in downstream statistical models is therefore well justified.
 
 # Part 2 — Postmortem interval and gene detection
-
 ## Research question and hypothesis
+Is a longer postmortem interval (PMI) associated with fewer detected genes in the anterior cingulate cortex after adjustment for total gene counts and diagnosis?
 
-Is a longer postmortem interval (PMI) associated with fewer detected genes
-in the anterior cingulate cortex after adjustment for total gene counts
-and diagnosis?
-
-We hypothesized that samples with a longer PMI would have fewer detected
-genes at comparable total gene counts and within the same diagnosis group.
+We hypothesized that samples with a longer PMI would have fewer detected genes at comparable total gene counts and within the same diagnosis group.
 
 ## Methods
+We used the sample-level quality-control table (`qc`) from Part 1 and restricted the analysis to the anterior cingulate cortex (`AnCg`). The quality-control metrics were calculated from raw counts before gene filtering. We used the sample set retained in Part 1, after the exclusion of samples with missing brain pH.
 
-We used the sample-level quality-control table (`qc`) from Part 1 and
-restricted the analysis to the anterior cingulate cortex (`AnCg`). The
-quality-control metrics were calculated from raw counts before gene
-filtering. We used the sample set retained in Part 1, after the exclusion
-of samples with missing brain pH.
-
-We fitted a multiple linear regression with the number of detected genes
-as the outcome and PMI, log10-transformed total gene counts, and diagnosis
-as predictors. We adjusted for total counts because samples with more
-counts have more opportunities to detect genes. We included diagnosis
-to account for differences in average gene detection between diagnosis
-groups. We expressed PMI in 10-hour units so that its coefficient
-represents the estimated difference per additional 10 hours.
+We fitted a multiple linear regression with the number of detected genes as the outcome and PMI, log10-transformed total gene counts, and diagnosis as predictors. We adjusted for total counts because samples with more counts have more opportunities to detect genes. We included diagnosis to account for differences in average gene detection between diagnosis groups. We expressed PMI in 10-hour units so that its coefficient represents the estimated difference per additional 10 hours.
 
 ```{r part2-model}
 required_columns <- c(
@@ -389,12 +373,7 @@ pmi_model <- lm(
 
 ## Model diagnostics and sensitivity analysis
 
-We inspected residual plots for departures from linearity, unequal
-residual spread, and departures from approximate normality. We used
-Cook's distance to identify the most influential sample and refitted the
-model without that sample to assess how much the PMI estimate changed.
-The primary analysis retained that sample. We used HC3 robust standard
-errors to calculate the 95% confidence intervals.
+We inspected residual plots for departures from linearity, unequal residual spread, and departures from approximate normality. We used Cook's distance to identify the most influential sample and refitted the model without that sample to assess how much the PMI estimate changed. The primary analysis retained that sample. We used HC3 robust standard errors to calculate the 95% confidence intervals.
 
 ```{r part2-diagnostics, fig.show='hold', out.width='48%'}
 plot(pmi_model, which = 1)
@@ -458,8 +437,7 @@ Excluding the most influential sample (SL6414) changes the size of the PMI estim
 
 ## Additional analysis: brain pH
 
-Brain pH was not part of the primary model. We checked whether PMI and
-pH are correlated and whether adding pH changes the PMI estimate.
+Brain pH was not part of the primary model. We checked whether PMI and pH are correlated and whether adding pH changes the PMI estimate.
 
 ```{r part2-ph-check}
 # 1. Are PMI and brain pH correlated?
@@ -539,20 +517,11 @@ ggplot2::ggplot(pmi_grid, ggplot2::aes(x = PMI_10h * 10, y = fit)) +
   ggplot2::theme_classic()
 ```
 **Interpretation**
-The plot shows no clear effect of PMI on the number of detected genes. The line goes up slightly, while the hypothesis predicted a decrease, so the trend is in the opposite direction. The blue band is wide: a flat horizontal line fits entirely within the band, so a PMI effect of 0 cannot be excluded. The band is widest at the end of the PMI range, where there are fewer control samples. Note that the band is the uncertainty of the mean, not the spread of individual samples. The plot shows controls only, at the median total counts, so it illustrates the model but it is not a plot of raw data.
+The plot shows no clear effect of PMI on the number of detected genes.The line goes up slightly, while the hypothesis predicted a decrease, so the trend is in the opposite direction. The blue band is wide: a flat horizontal line fits entirely within the band, so a PMI effect of 0 cannot be excluded. The band is widest at the end of the PMI range, where there are fewer control samples. Note that the band is the uncertainty of the mean, not the spread of individual samples. The plot shows controls only, at the median total counts, so it illustrates the model but it is not a plot of raw data.
 
 ## Results and conclusion
 
-The primary model included `r nobs(pmi_model)` samples. After adjustment
-for total counts and diagnosis, each additional 10 hours of PMI was
-associated with an estimated change of
-`r round(pmi_results["Primary analysis", "Estimate"], 1)` detected genes
-(HC3 95% CI
-`r round(pmi_results["Primary analysis", "Lower_95"], 1)` to
-`r round(pmi_results["Primary analysis", "Upper_95"], 1)`). This is not significant (the interval includes 0), so there is no evidence that a longer PMI reduces the number of detected genes in the AnCg, the estimate is even slightly positive and small (about 0.6% of the mean). The sensitivity analysis without SL6414 and the model with brain pH added lead to the same conclusion.
-After excluding the most influential sample, the estimate was
-`r round(pmi_results["Sensitivity analysis", "Estimate"], 1)`
-detected genes per additional 10 hours of PMI. The confidence interval is wide, so a small effect cannot be excluded.
+The primary model included `r nobs(pmi_model)` samples. After adjustment for total counts and diagnosis, each additional 10 hours of PMI was associated with an estimated change of `r round(pmi_results["Primary analysis", "Estimate"], 1)` detected genes (HC3 95% CI `r round(pmi_results["Primary analysis", "Lower_95"], 1)` to `r round(pmi_results["Primary analysis", "Upper_95"], 1)`).This is not significant (the interval includes 0), so there is no evidence that a longer PMI reduces the number of detected genes in the AnCg, the estimate is even slightly positive and small (about 0.6% of the mean). The sensitivity analysis without SL6414 and the model with brain pH added lead to the same conclusion. After excluding the most influential sample, the estimate was `r round(pmi_results["Sensitivity analysis", "Estimate"], 1)` detected genes per additional 10 hours of PMI. The confidence interval is wide, so a small effect cannot be excluded.
 
 
 # Part 3 — Multiple testing: schizophrenia vs control in the AnCg
@@ -682,7 +651,7 @@ head(res_p3[, c("logFC", "AveExpr", "t", "P.Value", "adj.P.Val")], 10)
 
 ```
 **Interpretation**
-Before correction, 3877 of 15972 genes had p < 0.05, almost five times the 799 expected by chance, which indicates real signal. After Benjamini-Hochberg correction no gene reached FDR < 0.05 and no gene passed the Bonferroni threshold. The differences between schizophrenia and controls are therefore too small to detect individual genes with 23-24 samples per group. At the exploratory threshold of FDR < 0.10, 615 genes were selected.
+Before correction, 3877 of 15972 genes had p < 0.05, almost five times the 799 expected by chance, which indicates real signal. After Benjamin-Hochberg correction no gene reached FDR < 0.05 and no gene passed the Bonferroni threshold. The differences between schizophrenia and controls are therefore too small to detect individual genes with 23-24 samples per group. At the exploratory treshold of FDR < 0.10, 613 genes were selected.
 
 ## Step 5: Visualisation
 
@@ -713,11 +682,6 @@ with FDR < 0.10 (exploratory). We label the top 10 genes and highlight
 EGR1, the main gene reported by Ramaker et al.
 
 ```{r part3-volcano}
-# Install ggrepel only if it is not installed yet
-if (!requireNamespace("ggrepel", quietly = TRUE)) {
-  install.packages("ggrepel")
-}
-
 res_p3$gene_id <- rownames(res_p3)
 
 # Colour genes by FDR category (0.05 = pre-specified threshold, 0.10 = exploratory)
@@ -743,15 +707,12 @@ egr1_row$label <- "EGR1"
 
 ggplot(res_p3, aes(x = logFC, y = -log10(P.Value))) +
   geom_point(aes(colour = fdr_group), alpha = 0.5, size = 1) +
-  ggrepel::geom_text_repel(data = top10, aes(label = label),
-                           size = 2.8, min.segment.length = 0,
-                           segment.colour = "grey40", segment.size = 0.3,
-                           max.overlaps = Inf, seed = 42) +
+  geom_text(data = top10, aes(label = label),
+            vjust = -0.6, size = 2.8, check_overlap = TRUE) +
   geom_point(data = egr1_row, colour = "black", size = 2.5, shape = 21,
              fill = "gold") +
-  ggrepel::geom_text_repel(data = egr1_row, aes(label = label),
-                           fontface = "bold", size = 3.2,
-                           min.segment.length = 0, nudge_y = 0.4, seed = 42) +
+  geom_text(data = egr1_row, aes(label = label),
+            vjust = -0.9, fontface = "bold", size = 3.2) +
   scale_colour_manual(values = c("FDR < 0.05"  = "firebrick",
                                  "FDR < 0.10"  = "steelblue",
                                  "FDR >= 0.10" = "grey65"),
@@ -762,7 +723,7 @@ ggplot(res_p3, aes(x = logFC, y = -log10(P.Value))) +
   theme_classic()
 ```
 **Interpretation**
-Each point is a gene. No gene reached FDR < 0.05 (no red points). The effect sizes are modest: the most significant genes have a fold change between 1.4 and 1.7 and the genes with the largest fold changes have weak evidence. this agrees with the p-value histogram: many genes shift a little, but no single gene stands out after correction for multiple testing.
+Each point is a gene. No gene reached FDR < 0.5 (no red points). The effect sizes are modest: the most significant genes have a fold change between 1.4 and 1.7 and the genes with the largest fold changes have weak evidence. this agrees with the p-value histogram: many genes shift a little, but no single gene stands out after correction for multiple testing.
 
 **Check against the paper: EGR1.** Ramaker et al. reported an almost
 two-fold lower EGR1 expression in SZ (log2FC ≈ −1).
@@ -782,7 +743,7 @@ ggplot(egr1_df, aes(x = diagnosis, y = log_cpm)) +
   theme_classic()
 ```
 **Interpretation**
-Our EGR1 result agrees with Ramaker et al. in direction and size, but not in significance after correction.
+Our EGR1 result agrees with Ramarker et al. in direction and size, but not in significance after correction.
 
 ## Results
 
@@ -821,7 +782,7 @@ correction for multiple testing.**
   about 23 samples per group and ~16,000 tests, individual small effects
   cannot be detected reliably.
 - **Exploratory threshold.** At FDR < 0.10, 615 genes were identified; of
-  these, at most ~61 (10%) are expected to be false positives.
+  these, at most ~62 (10%) are expected to be false positives.
 - **The direction agrees with the original study.** Most top genes were
   lower in SZ, including EGR1 (the main gene in Ramaker et al.), KLHL14
   and the interneuron markers CRHBP and PNOC.
