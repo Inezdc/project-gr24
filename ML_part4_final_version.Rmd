@@ -53,11 +53,11 @@ theme_set(theme_classic(base_size = 11))
 
 ```{r settings}
 # Folder with GSE80655_counts.csv and GSE80655_metadata.csv (change to your own path)
-data_dir <- "C:/Users/elien/master1/Group_project"
+data_dir <- "data"
 
 # Set to TRUE to also save every figure as a PNG (300 dpi) in this folder
 save_figures <- FALSE
-fig_dir <- file.path(data_dir, "output_ml")
+fig_dir <- "output_ml"
 
 cfg <- list(
   seed          = 24,    # seed of the main train/test split
