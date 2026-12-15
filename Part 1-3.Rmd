@@ -1,5 +1,5 @@
 ---
-title: "Project Part 1: Explore, Preprocess and Quality-Control"
+title: "Project Part 1-3"
 output:
   pdf_document: default
   html_document: default
