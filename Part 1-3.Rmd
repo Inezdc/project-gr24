@@ -21,7 +21,6 @@ metadata <- read.csv("data/GSE80655_metadata.csv")
 ## Step 2: Describe the dataset
 
 We inspect the dimensions (`rows x columns`) of both tables, check variable types, and verify whether the sample IDs in both files match and appear in the exact same order.
-
 * `counts` contains 57,905 genes (rows) and 282 columns (1 column for `gene_id` + 281 samples).
 * `metadata` contains 281 samples (rows) and 11+ features (such as `GSM`, `title`, `description`, `brain_region`, `diagnosis`, `age`, `sex`, `ethnicity`, `PMI`, `brain_pH`, `donor_id`, `complete_cov`, and `lib_size`).
 
@@ -75,7 +74,7 @@ data.frame(
 metadata[is.na(metadata$brain_pH), ]
 ```
 
-**Interpretation & action:**
+**Interpretation & action**
 All 3 missing values for `brain_pH` originate from the same donor (`donor_id` 4463). We remove these 3 samples from both `metadata` and `counts`, then verify that the sample counts and ordering still match (leaving 278 samples).
 
 ```{r remove-missing}
@@ -169,13 +168,12 @@ qc[qc$rank_in_region <= 2,
 tapply(qc$detected_genes, qc$brain_region, median)
 ```
 
-**Conclusion on outliers:**
+**Conclusion**
 Five of the six lowest-count samples are low on both `total_counts` and `detected_genes`, but none is an extreme outlier. No samples are removed at this stage (`SL5881`, `SL5882`, `SL5883`, `SL5886`, `SL5887`, `SL6346`), as lower sequencing depth is accounted for by TMM normalisation. We note these sample IDs to inspect their behaviour in the PCA plot.
 
 ## Step 4: Filter low-expressed genes
 
 Genes with little or no expression contribute mostly noise. We filter on **Counts Per Million (CPM)** to account for differences in library size across samples.
-
 * **Filtering rule:** Retain genes with at least **1 CPM in at least 20 samples**.
 * **Why 20?** The standard guideline (including in `edgeR`) is to set the minimum sample threshold roughly equal to the size of the smallest subgroup of interest (278 samples across 12 region-by-diagnosis groups gives ~23 samples per group; similarly, within AnCg alone there are ~20 samples per diagnosis). This retains genes expressed in only a single subgroup while removing uninformative background noise.
 
@@ -200,7 +198,7 @@ c(
 )
 ```
 
-**Result:** Out of 57,905 initial genes, **18,794 genes** pass the filter and are retained for downstream analysis.
+**Result** Out of 57,905 initial genes, **18,794 genes** pass the filter and are retained for downstream analysis.
 
 ## Step 5: TMM normalisation
 
@@ -222,13 +220,12 @@ summary(dge$samples$norm.factors)
 dim(log_cpm)
 ```
 
-**Interpretation of normalisation factors:**
+**Interpretation**
 The TMM factors range between ~0.59 and ~1.27 with a median around 1.01, which is completely normal. A factor `< 1` scales down a sample that has relatively high counts across most genes, whereas a factor `> 1` scales up a sample with relatively lower counts across most genes.
 
 ## Step 6: Principal component analysis (PCA)
 
 With 18,794 genes per sample, each sample resides in a high-dimensional space. **PCA** summarises the major sources of variation into new orthogonal axes (*Principal Components*):
-
 * **PC1** captures the direction of greatest variation across all samples.
 * **PC2** captures the second-greatest direction of variation, orthogonal (perpendicular) to PC1.
 
@@ -262,8 +259,7 @@ ggplot(pca_data, aes(x = PC1, y = PC2)) +
   theme_classic()
 ```
 
-**Interpretation of the PCA plot:**
-
+**Interpretation**
 1. **PC1 (39.1%) — Brain region:** The dominant source of variation is anatomical. The *nucleus accumbens* (`nAcc`, subcortical) separates completely on the right from the two cortical regions (`AnCg` and `DLPFC`) on the left, which overlap heavily. Because brain region dominates global expression, restricting our downstream PMI hypothesis testing to a single region (**AnCg**) prevents region effects from confounding the analysis.
 2. **PC2 (12.3%) — Within-region variation:** Within each regional cluster, samples form a smooth vertical gradient with several points extending far downward (to around -125). Such a gradient typically points to a technical or sample-quality factor (such as tissue pH, PMI, or sequencing depth) rather than discrete biology.
 3. **Diagnosis does not cluster:** Different diagnoses are intermixed across the plot. This is expected in bulk brain tissue for psychiatric disorders, where disease-related expression differences are subtle compared to anatomical differences.
@@ -318,8 +314,7 @@ table(pca_data$diagnosis, pca_data$PC2 < -40)
 tapply(pca_data$brain_pH, pca_data$diagnosis, median, na.rm = TRUE)
 ```
 
-**Conclusion on PC2 drivers & covariates:**
-
+**Conclusion**
 * **Brain pH:** Nearly all samples at the bottom of PC2 have a low `brain_pH` (a well-established marker of agonal state and RNA degradation). Thus, PC2 largely reflects **tissue/RNA quality** rather than primary biology.
 * **PMI & sequencing depth:** Neither PMI nor total counts explains the low PC2 scores—the 6 lowest-PC2 samples (`SL7696`, `SL6414`, `SL7624` in AnCg; `SL7701`, `SL7704` in DLPFC; `SL7857` in nAcc) fall right in the middle of the distribution for both PMI (15–30 hours) and total counts (30–45 million). Moreover, TMM and CPM already account for library size differences.
 * **Confounding:** Because low-PC2 / low-pH samples appear enriched in certain psychiatric groups (such as bipolar disorder and schizophrenia), tissue quality is partially confounded with diagnosis. Including `brain_pH` as a **covariate** in downstream statistical models is therefore well justified.
