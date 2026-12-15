@@ -324,13 +324,11 @@ tapply(pca_data$brain_pH, pca_data$diagnosis, median, na.rm = TRUE)
 # Part 2 — Postmortem interval and gene detection
 
 ## Research question and hypothesis
-
 Is a longer postmortem interval (PMI) associated with fewer detected genes in the anterior cingulate cortex after adjustment for total gene counts and diagnosis?
 
 We hypothesised that samples with a longer PMI would have fewer detected genes at comparable total gene counts and within the same diagnosis group.
 
 ## Methods
-
 We used the sample-level quality-control table (`qc`) from Part 1 and restricted the analysis to the anterior cingulate cortex (`AnCg`). The quality-control metrics were calculated from raw counts before gene filtering. We used the sample set retained in Part 1, after the exclusion of samples with missing brain pH.
 
 We fitted a multiple linear regression with the number of detected genes as the outcome and PMI, log10-transformed total gene counts, and diagnosis as predictors. We adjusted for total counts because samples with more counts have more opportunities to detect genes. We included diagnosis to account for differences in average gene detection between diagnosis groups. We expressed PMI in 10-hour units so that its coefficient represents the estimated difference per additional 10 hours.
@@ -365,7 +363,6 @@ pmi_model <- lm(
 ```
 
 ## Model diagnostics and sensitivity analysis
-
 We inspected residual plots for departures from linearity, unequal residual spread, and departures from approximate normality. We used Cook's distance to identify the most influential sample and refitted the model without that sample to assess how much the PMI estimate changed. The primary analysis retained that sample. We used HC3 robust standard errors to calculate the 95% confidence intervals.
 
 ```{r part2-diagnostics, fig.show='hold', out.width='48%'}
@@ -433,7 +430,6 @@ The sensitivity analysis excluded sample `r influential_sample`.
 Excluding the most influential sample (SL6414) changes the size of the PMI estimate, but not the conclusion. In both analyses the estimate is small, the interval is wide and includes 0 and the sign is positive, which is the opposite of our hypothesis (fewer at longer PMI). The result does not depend on one sample. Neither analysis gives evidence that PMI changes the number of detected genes.
 
 ## Additional analysis: brain pH
-
 Brain pH was not part of the primary model. We checked whether PMI and pH are correlated and whether adding pH changes the PMI estimate.
 
 ```{r part2-ph-check}
@@ -470,7 +466,6 @@ pmi_summary(pmi_model_ph)
 PMI and brain pH were only weakly correlated (Spearman rho = `r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
 
 ## Visualisation
-
 The line shows the estimated mean number of detected genes across the observed PMI range of the control group, with total counts held at the median of the analysis sample. The ribbon shows the pointwise HC3 95% confidence interval around the estimated mean.
 
 ```{r part2-pmi-plot}
