@@ -14,8 +14,8 @@ date: "2026-11-20"
 We load the raw RNA-seq count matrix and the accompanying sample metadata into R.
 
 ```{r load-data}
-counts <- read.csv(".../.../data/GSE80655_counts.csv", check.names = FALSE)
-metadata <- read.csv(".../.../data/GSE80655_metadata.csv")
+counts <- read.csv("data/GSE80655_counts.csv", check.names = FALSE)
+metadata <- read.csv("data/GSE80655_metadata.csv")
 ```
 
 ---
