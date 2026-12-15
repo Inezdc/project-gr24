@@ -462,7 +462,7 @@ pmi_summary(pmi_model_ph)
 PMI and brain pH were only weakly correlated (Spearman rho = `r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
 
 ## Visualisation
-The partial-residual plot shows the association between postmortem interval (PMI) and gene detection after adjustment for total read count and diagnosis. The shading represents the HC3 95% confidence interval for the PMI slope, with all lines anchored at the mean PMI. The red point marks the sample with the highest Cook’s distance.
+The partial-residual plot shows the association between postmortem interval (PMI) and gene detection after adjustment for total read count and diagnosis. The shading shows the range of slopes within the HC3 95% confidence interval, anchored at the mean PMI. The red point marks the sample with the highest Cook's distance.
 
 ```{r part2-pmi-plot}
 # Partial-residual plot: detected genes adjusted for read count and diagnosis, against PMI
