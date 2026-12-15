@@ -426,15 +426,15 @@ The sensitivity analysis excluded sample `r influential_sample`.
 Excluding the sample with the highest Cook's distance reduced the PMI estimate from `r round(pmi_results["Primary analysis", "Estimate"])` to `r round(pmi_results["Sensitivity analysis", "Estimate"])` additional detected genes per 10 hours of PMI. Both estimates were positive, and both HC3 95% confidence intervals included zero. Neither analysis provided clear evidence for the hypothesised decrease.
 
 ## Additional analysis: brain pH
-Brain pH was not part of the primary model. We checked whether PMI and pH are correlated and whether adding pH changes the PMI estimate.
+
+We examined whether PMI and brain pH were correlated and whether adding brain pH to the primary model changed the estimated PMI association.
 
 ```{r part2-ph-check}
-# 1. Are PMI and brain pH correlated?
-ph_cor <- suppressWarnings(
-  cor.test(ancg_qc$PMI, ancg_qc$brain_pH, method = "spearman")
+ph_cor <- cor.test(
+  ancg_qc$PMI, ancg_qc$brain_pH,
+  method = "spearman", exact = FALSE
 )
 
-# 2. Refit the model with brain pH added
 pmi_model_ph <- update(pmi_model, . ~ . + brain_pH)
 
 ph_results <- rbind(
@@ -445,21 +445,11 @@ ph_results <- rbind(
 knitr::kable(
   ph_results,
   digits = 2,
-  caption = paste(
-    "Estimated difference in detected genes per additional 10 hours",
-    "of PMI, with HC3 95% confidence intervals."
-  )
+  caption = "Estimated difference in detected genes per additional 10 hours of PMI, with HC3 95% confidence intervals."
 )
-
-# 1. Are PMI and brain pH correlated?
-cor.test(ancg_qc$PMI, ancg_qc$brain_pH, method = "spearman")
-
-# 2. Refit the model with brain pH added and summarise the PMI effect
-pmi_model_ph <- update(pmi_model, . ~ . + brain_pH)
-pmi_summary(pmi_model_ph)
 ```
 
-PMI and brain pH were only weakly correlated (Spearman rho = `r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
+PMI and brain pH showed a weak positive rank correlation (Spearman's rho = `r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH made little difference to the estimated PMI association in this analysis.
 
 ## Visualisation
 The partial-residual plot shows the association between postmortem interval (PMI) and gene detection after adjustment for total read count and diagnosis. The shading shows the range of slopes within the HC3 95% confidence interval, anchored at the mean PMI. The red point marks the sample with the highest Cook's distance.
