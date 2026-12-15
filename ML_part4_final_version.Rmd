@@ -142,7 +142,7 @@ names(model_colours) <- model_levels
 ## 4.2 Split by donor and normalisation
 
 ```{r helpers-split}
-## 2.1 Split by DONOR -----------------------------------------------------------
+## 4.2a Split by DONOR -----------------------------------------------------------
 # All samples of one donor go to the same set (otherwise the same person is in
 # train and test = data leakage). Donors are sampled within each diagnosis
 # group so that train and test keep the same diagnosis balance.
@@ -158,7 +158,7 @@ split_by_donor <- function(meta, train_frac, seed) {
   meta
 }
 
-## 2.2 Donor-grouped cross-validation folds (used for tuning on the train set) ---
+## 4.2b Donor-grouped cross-validation folds (used for tuning on the train set) ---
 make_donor_folds <- function(donor_id, k, seed) {
   set.seed(seed)
   donors <- unique(donor_id)
@@ -167,7 +167,7 @@ make_donor_folds <- function(donor_id, k, seed) {
   unname(fold_of_donor[donor_id])
 }
 
-## 2.3 Normalisation + gene filtering --------------------------------------------
+## 4.2c Normalisation + gene filtering --------------------------------------------
 # CPM uses each sample's own library size, so a test sample never depends on
 # other samples. The gene filter is learned on the TRAIN samples only and does
 # not use the labels. log2(CPM + 1) stabilises the variance.
@@ -191,7 +191,7 @@ Samples of one donor always end up in the same set, so a model is never tested o
 ## 4.3 Models
 
 ```{r helpers-models}
-## 2.4 Models ---------------------------------------------------------------------
+## 4.3 Models ---------------------------------------------------------------------
 # Every model constructor returns a list with
 #   $predict(x)   -> matrix of class probabilities (rows = samples)
 #   $n_features   -> number of input features the model uses
@@ -305,7 +305,7 @@ make_baseline <- function(y_train) {
 ## 4.4 Metrics
 
 ```{r helpers-metrics}
-## 2.5 Metrics ----------------------------------------------------------------------
+## 4.4 Metrics ----------------------------------------------------------------------
 # AUC for one class vs the rest (Mann-Whitney formulation, handles ties)
 auc_binary <- function(score, positive) {
   n1 <- sum(positive); n0 <- sum(!positive)
@@ -360,7 +360,7 @@ roc_points <- function(score, positive) {
 ## 4.5 One complete train/test run
 
 ```{r helpers-run-split}
-## 2.6 One complete train/test run --------------------------------------------------
+## 4.5 One complete train/test run --------------------------------------------------
 # meta must contain: description, donor_id, diagnosis and the outcome factor y.
 run_split <- function(meta, count_matrix, cfg, seed, with_importance = TRUE,
                       with_covariates = FALSE) {
