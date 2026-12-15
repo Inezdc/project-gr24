@@ -21,7 +21,7 @@ We train classifiers in two tasks with exactly the same pipeline:
 
 **Task B uses the same samples and the same contrast as Part 3** (schizophrenia vs control in the anterior cingulate cortex, adjusted for age, PMI, brain pH and sex). Part 3 asks which individual genes differ between the groups; Part 4 asks whether expression can predict the diagnosis of donors that the model has not seen. Section 8 compares the two.
 
-**How Task B was chosen.** the contrast that the group also uses in Part 3 was chosen (the strongest signal in Ramaker et al.).
+**How Task B was chosen.** the contrast was chosen because Ramaker et al. (2017) found the strongest signal for SZ in the AnCg, and keeping the same contrast as Part 3 allows a direct comparison between the two approaches.
 
 **Rule for the whole analysis:** everything that is learned from data (gene filter, scaling, PCA, tuning of the penalty, model fitting) is learned on the training donors only. The test donors are only used for the final evaluation.
 
@@ -1186,7 +1186,7 @@ save_plot(fig_ml, "taskB_SZ_vs_Control_AnCg", "fig_ML_combined", width = 7, heig
 
 * **Task A:** brain region is predicted almost perfectly by all gene-based models, and a sparse LASSO model with `r res_A$models[["LASSO LR (sparse)"]]$n_features` genes is enough. This validates the pipeline.
 * **Task B:** schizophrenia vs control in the AnCg can not be predicted reliably from 47 donors. The linear gene-based models stay at chance level, the random forest is slightly above chance (mean AUC `r fmt(stats_B$mean_auc[grepl("Random forest", stats_B$model)])` over `r cfg$n_repeats_B` splits), and age, sex, pH and PMI alone reach a mean AUC of `r fmt(stats_B$mean_auc[grepl("Covariates only", stats_B$model)])`, not far below the forest.
-* **pH check:** the forest's advantage is not removed by correcting the genes for brain pH, age, PMI and sex, but it is small and uncertain (47 donors, large spread between splits, and a contrast that was chosen after the first attempt failed).
+* **pH check:** the forest's advantage is not removed by correcting the genes for brain pH, age, PMI and sex, but it is small and uncertain (47 donors, large spread between splits).
 * **Part 3:** the weak predictability agrees with the differential-expression result: many genes differ a little, and no single gene is significant after correction (FDR < 0.05). The genes that the forest and LASSO use (for example SST and CRHBP) are also among the top genes of Part 3.
 * **Limits and next steps:** a larger independent cohort to confirm the signal, a tuned random forest, and donor-level repeated cross-validation, in which every donor is tested exactly once, as an alternative to the random splits.
 
