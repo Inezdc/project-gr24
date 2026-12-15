@@ -646,7 +646,7 @@ head(res_p3[, c("logFC", "AveExpr", "t", "P.Value", "adj.P.Val")], 10)
 
 ```
 **Interpretation**
-Before correction, 3877 of 15972 genes had p < 0.05, almost five times the 799 expected by chance, which indicates real signal. After Benjamin-Hochberg correction no gene reached FDR < 0.05 and no gene passed the Bonferroni threshold. The differences between schizophrenia and controls are therefore too small to detect individual genes with 23-24 samples per group. At the exploratory treshold of FDR < 0.10, 613 genes were selected.
+Before correction, 3877 of 15972 genes had p < 0.05, almost five times the 799 expected by chance, which indicates real signal. After Benjamini-Hochberg correction no gene reached FDR < 0.05 and no gene passed the Bonferroni threshold. The differences between schizophrenia and controls are therefore too small to detect individual genes with 23-24 samples per group. At the exploratory treshold of FDR < 0.10, 615 genes were selected.
 
 ## Step 5: Visualisation
 
@@ -718,7 +718,7 @@ ggplot(res_p3, aes(x = logFC, y = -log10(P.Value))) +
   theme_classic()
 ```
 **Interpretation**
-Each point is a gene. No gene reached FDR < 0.5 (no red points). The effect sizes are modest: the most significant genes have a fold change between 1.4 and 1.7 and the genes with the largest fold changes have weak evidence. this agrees with the p-value histogram: many genes shift a little, but no single gene stands out after correction for multiple testing.
+Each point is a gene. No gene reached FDR < 0.05 (no red points). The effect sizes are modest: the most significant genes have a fold change between 1.4 and 1.7 and the genes with the largest fold changes have weak evidence. this agrees with the p-value histogram: many genes shift a little, but no single gene stands out after correction for multiple testing.
 
 **Check against the paper: EGR1.** Ramaker et al. reported an almost
 two-fold lower EGR1 expression in SZ (log2FC ≈ −1).
@@ -738,7 +738,7 @@ ggplot(egr1_df, aes(x = diagnosis, y = log_cpm)) +
   theme_classic()
 ```
 **Interpretation**
-Our EGR1 result agrees with Ramarker et al. in direction and size, but not in significance after correction.
+Our EGR1 result agrees with Ramaker et al. in direction and size, but not in significance after correction.
 
 ## Results
 
