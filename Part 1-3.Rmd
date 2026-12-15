@@ -324,14 +324,14 @@ tapply(pca_data$brain_pH, pca_data$diagnosis, median, na.rm = TRUE)
 # Part 2 — Postmortem interval and gene detection
 
 ## Research question and hypothesis
-Is a longer postmortem interval (PMI) associated with fewer detected genes in the anterior cingulate cortex after adjustment for total gene counts and diagnosis?
+Is a longer postmortem interval (PMI) associated with fewer detected genes in the anterior cingulate cortex after adjustment for total read counts and diagnosis?
 
-We hypothesised that samples with a longer PMI would have fewer detected genes at comparable total gene counts and within the same diagnosis group.
+We hypothesised that samples with a longer PMI would have fewer detected genes at comparable total read counts and within the same diagnosis group.
 
 ## Methods
 We used the sample-level quality-control table (`qc`) from Part 1 and restricted the analysis to the anterior cingulate cortex (`AnCg`). The quality-control metrics were calculated from raw counts before gene filtering. We used the sample set retained in Part 1, after the exclusion of samples with missing brain pH.
 
-We fitted a multiple linear regression with the number of detected genes as the outcome and PMI, log10-transformed total gene counts, and diagnosis as predictors. We adjusted for total counts because samples with more counts have more opportunities to detect genes. We included diagnosis to account for differences in average gene detection between diagnosis groups. We expressed PMI in 10-hour units so that its coefficient represents the estimated difference per additional 10 hours.
+We fitted a multiple linear regression with the number of detected genes as the outcome and PMI, log10-transformed total read counts, and diagnosis as predictors. We adjusted for total counts because samples with more counts have more opportunities to detect genes. We included diagnosis to account for differences in average gene detection between diagnosis groups. We expressed PMI in 10-hour units so that its coefficient represents the estimated difference per additional 10 hours.
 
 ```{r part2-model}
 required_columns <- c(
@@ -373,15 +373,11 @@ plot(pmi_model, which = 4)
 ```
 
 **Interpretation**
-All four diagnostic plots of the PMI model look acceptable, the only noticeable issue is a mild right skew caused by a few samples.
 
-1. Residual vs fitted: the red line stays close to zero over the whole range, so there is no curvature and a linear model is reasonable. A few samples have large positive residuals.
-
-2. Normal QQ-plot: most points follow the diagonal but the upper tail lies above it. The residuals are therefore slightly right-skewed. With 95 samples and robust standard errors this has little effect on the confidence interval.
-
-3. Scale-location: the red line is almost flat, so the spread of the residuals is about the same for low and high fitted values. HC3 standard errors cover small deviations anyway.
-
-4. Cook's distance: all values are below 0.12, far below the usual warning level of 1. One sample stands out. This is why we run the sensitivity analysis without it.
+1. **Residuals vs Fitted:** The smooth line shows some curvature, and a few samples have large positive residuals.
+2. **Normal Q–Q:** The upper tail departs from the reference line, consistent with right-skewed residuals.
+3. **Scale–Location:** There is no strong funnel pattern, although the smooth line slopes slightly downward. We used HC3 robust standard errors to allow for unequal error variance.
+4. **Cook's distance:** One sample had the largest Cook's distance. We retained it in the primary analysis and refitted the model without it in the sensitivity analysis.
 
 ```{r part2-sensitivity}
 influential_row <- which.max(cooks.distance(pmi_model))
@@ -427,7 +423,7 @@ knitr::kable(
 The sensitivity analysis excluded sample `r influential_sample`.
 
 **Interpretation**
-Excluding the sample with the highest Cook’s distance reduced the estimated PMI association. The estimate remained positive, and both HC3 95% confidence intervals included zero. The primary and sensitivity analyses therefore provided no clear evidence for the hypothesised decrease.
+Excluding the sample with the highest Cook's distance reduced the PMI estimate from `r round(pmi_results["Primary analysis", "Estimate"])` to `r round(pmi_results["Sensitivity analysis", "Estimate"])` additional detected genes per 10 hours of PMI. Both estimates were positive, and both HC3 95% confidence intervals included zero. Neither analysis provided clear evidence for the hypothesised decrease.
 
 ## Additional analysis: brain pH
 Brain pH was not part of the primary model. We checked whether PMI and pH are correlated and whether adding pH changes the PMI estimate.
