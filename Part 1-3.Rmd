@@ -427,7 +427,7 @@ knitr::kable(
 The sensitivity analysis excluded sample `r influential_sample`.
 
 **Interpretation**
-Excluding the most influential sample (SL6414) changes the size of the PMI estimate, but not the conclusion. In both analyses the estimate is small, the interval is wide and includes 0 and the sign is positive, which is the opposite of our hypothesis (fewer at longer PMI). The result does not depend on one sample. Neither analysis gives evidence that PMI changes the number of detected genes.
+Excluding the sample with the highest Cook’s distance reduced the estimated PMI association. The estimate remained positive, and both HC3 95% confidence intervals included zero. The primary and sensitivity analyses therefore provided no clear evidence for the hypothesised decrease.
 
 ## Additional analysis: brain pH
 Brain pH was not part of the primary model. We checked whether PMI and pH are correlated and whether adding pH changes the PMI estimate.
@@ -466,7 +466,7 @@ pmi_summary(pmi_model_ph)
 PMI and brain pH were only weakly correlated (Spearman rho = `r round(ph_cor$estimate, 2)`, p = `r round(ph_cor$p.value, 2)`). Adding brain pH to the model hardly changes the PMI estimate so the PMI result does not depend on pH.
 
 ## Visualisation
-The line shows the estimated mean number of detected genes across the observed PMI range of the control group, with total counts held at the median of the analysis sample. The ribbon shows the pointwise HC3 95% confidence interval around the estimated mean.
+The partial-residual plot shows the association between postmortem interval (PMI) and gene detection after adjustment for total read count and diagnosis. The shading represents the HC3 95% confidence interval for the PMI slope, with all lines anchored at the mean PMI. The red point marks the sample with the highest Cook’s distance.
 
 ```{r part2-pmi-plot}
 # Partial-residual plot: detected genes adjusted for read count and diagnosis, against PMI
