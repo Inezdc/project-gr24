@@ -474,40 +474,41 @@ PMI and brain pH were only weakly correlated (Spearman rho = `r round(ph_cor$est
 The line shows the estimated mean number of detected genes across the observed PMI range of the control group, with total counts held at the median of the analysis sample. The ribbon shows the pointwise HC3 95% confidence interval around the estimated mean.
 
 ```{r part2-pmi-plot}
-control_pmi <- ancg_qc$PMI[ancg_qc$diagnosis == "Control"]
-stopifnot(length(control_pmi) > 0L)
+# Partial-residual plot: detected genes adjusted for read count and diagnosis, against PMI
+b_pmi    <- coef(pmi_model)[["PMI_10h"]]
+se_pmi   <- sqrt(sandwich::vcovHC(pmi_model, type = "HC3")["PMI_10h", "PMI_10h"])
+t_crit   <- qt(0.975, df.residual(pmi_model))
+pmi_bar  <- mean(ancg_qc$PMI_10h)
+gene_bar <- mean(ancg_qc$detected_genes)
 
-pmi_grid <- data.frame(
-  PMI_10h = seq(min(control_pmi), max(control_pmi), length.out = 100) / 10,
-  total_counts = median(ancg_qc$total_counts),
-  diagnosis = factor("Control", levels = levels(ancg_qc$diagnosis))
+# Partial residual = residual + PMI part of the model, centred on the mean number of detected genes
+pr_df <- data.frame(
+  PMI = ancg_qc$PMI,
+  partial = gene_bar + residuals(pmi_model) + b_pmi * (ancg_qc$PMI_10h - pmi_bar),
+  influential = ancg_qc$description == influential_sample
 )
 
-design_grid <- model.matrix(
-  delete.response(terms(pmi_model)),
-  data = pmi_grid,
-  contrasts.arg = pmi_model$contrasts,
-  xlev = pmi_model$xlevels
-)
+# Fitted line with pointwise HC3 95% confidence band for the PMI slope
+line_df <- data.frame(PMI_10h = seq(min(ancg_qc$PMI_10h), max(ancg_qc$PMI_10h), length.out = 100))
+line_df$PMI   <- line_df$PMI_10h * 10
+line_df$fit   <- gene_bar + b_pmi * (line_df$PMI_10h - pmi_bar)
+line_df$lower <- line_df$fit - t_crit * se_pmi * abs(line_df$PMI_10h - pmi_bar)
+line_df$upper <- line_df$fit + t_crit * se_pmi * abs(line_df$PMI_10h - pmi_bar)
 
-robust_vcov <- sandwich::vcovHC(pmi_model, type = "HC3")
-pmi_grid$fit <- predict(pmi_model, newdata = pmi_grid)
-fit_se <- sqrt(rowSums((design_grid %*% robust_vcov) * design_grid))
-margin <- qt(0.975, df.residual(pmi_model)) * fit_se
-pmi_grid$lower <- pmi_grid$fit - margin
-pmi_grid$upper <- pmi_grid$fit + margin
-
-ggplot2::ggplot(pmi_grid, ggplot2::aes(x = PMI_10h * 10, y = fit)) +
-  ggplot2::geom_ribbon(
-    ggplot2::aes(ymin = lower, ymax = upper),
-    fill = "steelblue", alpha = 0.2
-  ) +
-  ggplot2::geom_line(colour = "steelblue4", linewidth = 1) +
-  ggplot2::labs(
-    x = "Postmortem interval (hours)",
-    y = "Estimated mean number of detected genes"
-  ) +
-  ggplot2::theme_classic()
+ggplot(pr_df, aes(x = PMI, y = partial)) +
+  geom_ribbon(data = line_df, aes(x = PMI, ymin = lower, ymax = upper),
+              inherit.aes = FALSE, fill = "steelblue", alpha = 0.2) +
+  geom_point(aes(colour = influential), size = 1.8, alpha = 0.8) +
+  geom_line(data = line_df, aes(x = PMI, y = fit), colour = "steelblue4", linewidth = 1) +
+  scale_colour_manual(values = c("FALSE" = "grey40", "TRUE" = "firebrick"),
+                      labels = c("FALSE" = "Other samples",
+                                 "TRUE" = paste0("Most influential (", influential_sample, ")")),
+                      name = NULL) +
+  scale_y_continuous(labels = scales::label_comma()) +
+  labs(x = "Postmortem interval (hours)",
+       y = "Adjusted number of detected genes") +
+  theme_classic(base_size = 11) +
+  theme(legend.position = "bottom")
 ```
 
 **Interpretation**
