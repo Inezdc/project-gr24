@@ -221,7 +221,7 @@ dim(log_cpm)
 ```
 
 **Interpretation**
-The TMM factors range between ~0.59 and ~1.27 with a median around 1.01, which is completely normal. A factor `< 1` scales down a sample that has relatively high counts across most genes, whereas a factor `> 1` scales up a sample with relatively lower counts across most genes.
+The TMM factors range between ~0.59 and ~1.27 with a median around 1.01, so most samples  only need a small correction. A factor < 1 reduces the effective library size, resulting in higher normalised expression values (CPM), whereas a factor > 1 increases the effective library size, resulting in lower normalised expression values.
 
 ## Step 6: Principal component analysis (PCA)
 
