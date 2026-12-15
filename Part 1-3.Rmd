@@ -331,7 +331,7 @@ We hypothesised that samples with a longer PMI would have fewer detected genes a
 ## Methods
 We used the sample-level quality-control table (`qc`) from Part 1 and restricted the analysis to the anterior cingulate cortex (`AnCg`). The quality-control metrics were calculated from raw counts before gene filtering. We used the sample set retained in Part 1, after the exclusion of samples with missing brain pH.
 
-We fitted a multiple linear regression with the number of detected genes as the outcome and PMI, log10-transformed total read counts, and diagnosis as predictors. We adjusted for total counts because samples with more counts have more opportunities to detect genes. We included diagnosis to account for differences in average gene detection between diagnosis groups. We expressed PMI in 10-hour units so that its coefficient represents the estimated difference per additional 10 hours.
+We fitted a multiple linear regression with the number of detected genes as the outcome and PMI, log10-transformed total read count, and diagnosis as predictors. We adjusted for total read count because sequencing depth affects how many genes can be detected. We included diagnosis to account for differences in average gene detection between diagnosis groups. We expressed PMI in 10-hour units so that its coefficient represents the estimated difference per additional 10 hours.
 
 ```{r part2-model}
 required_columns <- c(
